@@ -4,16 +4,30 @@ compatibility_date = "2026-12-12"
 workers_dev = true
 
 [vars]
-PUBLIC_BASE_URL = "https://titanflow-site.titanflow-license-260.workers.dev"
+PUBLIC_BASE_URL = "https://titanflow-license.titanflow-license-260.workers.dev"
+APP_LATEST_VERSION = "5.15.0"
 
+[[d1_databases]]
+binding = "DB"
+database_name = "titanflow-licenses"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Transición sin corte desde KV: read-through de licencias activas previas.
+# Se puede quitar este binding 7 días después de desplegar sobre D1.
 [[kv_namespaces]]
 binding = "KEYS_KV"
 id = "921213e0aab14d809b4fb1a68236ffea"
 
-# Secretos (nunca en [vars]):
-#   npx wrangler secret put PEPPER            # YA CARGADO — no volver a cargarlo, invalida todas las licencias
+# Secretos obligatorios (nunca en [vars]):
+#   npx wrangler secret put PEPPER                    # YA CARGADO — no volver a cargarlo, invalida todas las licencias
 #   npx wrangler secret put ADMIN_USER
 #   npx wrangler secret put ADMIN_PASSWORD
+#   npx wrangler secret put LOOTLABS_POSTBACK_SECRET  # OBLIGATORIO (fail-closed 503 si falta)
 #   npx wrangler secret put POLAR_ACCESS_TOKEN
 #   npx wrangler secret put POLAR_WEBHOOK_SECRET
 #   npx wrangler secret put POLAR_PRODUCT_ID
+#
+# Variables opcionales:
+#   POLAR_PREMIUM_CENTS (por defecto 200)
+#   APP_DOWNLOAD_URL (URL https de descarga para GET /version)
