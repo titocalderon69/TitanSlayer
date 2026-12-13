@@ -10,7 +10,7 @@ APP_LATEST_VERSION = "5.15.0"
 [[d1_databases]]
 binding = "DB"
 database_name = "titanflow-licenses"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "8ea8b9c3-2924-4a8a-9d16-faeb8cb71a33"
 migrations_dir = "migrations"
 
 # Transición sin corte desde KV: read-through de licencias activas previas.
