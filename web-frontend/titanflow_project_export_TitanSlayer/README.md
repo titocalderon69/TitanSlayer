@@ -1,34 +1,29 @@
-# TitanFlow — paquete de producción Polar
+# TitanFlow — sitio, licencias y despliegue
 
-Paquete actualizado para la migración de PayPal a Polar. Incluye el backend y el frontend desplegados en Cloudflare Workers, documentación de publicación y pruebas locales.
+Módulo web y documentación operativa de TitanFlow / TitanSlayer en Cloudflare Workers.
 
-## Contenido
+## Arquitectura actual
 
-| Archivo | Descripción |
-|---|---|
-| `titanflow-license/` | Backend de licencias, LootLabs, checkout/webhook/claim Polar y panel `/admin` |
-| `titanflow-site/` | Sitio público y página `/get-key` |
-| `INFORME_REVISION.md` | Revisión y comprobaciones de producción |
-| `DEPLOY.md` | Configuración, comandos de despliegue y pruebas |
-| `RESUMEN_TECNICO_PRODUCCION.md` | Arquitectura, bindings y estado operativo |
-| `test/local-test.mjs` | 32 pruebas locales ejecutables con Node.js |
+| Componente | Ruta en el repo | Rol |
+|---|---|---|
+| `titanflow-license` | `../../backend-licencias/titanflow-license/` | Worker unificado (storefront `/`, `/get-key`, `/api/*`, `/version`, `/admin`) sobre Cloudflare D1 + fallback `KEYS_KV` |
+| `titanflow-site` | `titanflow-site/` | Worker de redirección `301` hacia `titanflow-license` (+ proxy `/api/*` de compatibilidad) |
+| `DEPLOY.md` | `DEPLOY.md` | Guía paso a paso para crear la DB D1, aplicar migraciones, configurar secretos y desplegar |
+| `INFORME_REVISION.md` | `INFORME_REVISION.md` | Registro histórico de revisión de producción (12-12-2026, previo a la migración a D1) |
+| `RESUMEN_TECNICO_PRODUCCION.md` | `RESUMEN_TECNICO_PRODUCCION.md` | Snapshot histórico de producción (12-12-2026, previo a la migración a D1) |
 
-## Estado de producción verificado
+## Ejecutar pruebas locales
 
-- `titanflow-license` y `titanflow-site` están publicados en Cloudflare Workers.
-- Se descargó el código desplegado desde Cloudflare y los SHA-256 coinciden exactamente con los archivos locales de este paquete.
-- `/health` responde `{"ok":true,"service":"titanflow-license","polar":true}`; `/admin` sin credenciales devuelve `401`, como corresponde; `/get-key` devuelve `200`.
-- El clic en «Continuar con LootLabs» llegó al locker real en `links.lootlabs.gg`. La URL lleva `puid` para el postback y no incluye `data`; el locker mostró la advertencia de bloqueador de anuncios.
-- El frontend conserva LootLabs gratis por 12 horas y el botón Premium de Polar por $2.00 USD / 7 días. La página comprobada no contiene referencias PayPal ni enlaces que abran otra pestaña.
-- `POST /api/polar/create-checkout` creó una sesión real y respondió HTTP `200` con `ok: true` y una URL de `polar.sh`. La sesión quedó sin pagar.
-- La suite local completó **32/32 pruebas** (`node test/local-test.mjs`), incluyendo verificación de firmas simuladas, idempotencia, emisión Premium y vigencias de 12 horas / 7 días.
-
-La prueba de checkout no realizó ningún cobro. La entrega real del webhook de Polar y la emisión tras una compra pagada quedan pendientes hasta completar una compra real; no se presentan como verificadas en producción.
-
-## Ejecutar las pruebas locales
+Las pruebas viven dentro de cada Worker (ya no se usa `test/local-test.mjs` con rutas cruzadas):
 
 ```bash
-node test/local-test.mjs
+# Backend unificado (D1 sobre node:sqlite + KV estricto)
+cd ../../backend-licencias/titanflow-license
+npm run check && npm test
+
+# Frontend redirector
+cd ../../web-frontend/titanflow_project_export_TitanSlayer/titanflow-site
+npm run check && npm test
 ```
 
-No se incluyen valores de secretos en este paquete. No volver a cargar ni cambiar `PEPPER`: hacerlo invalidaría las licencias cuyos hashes ya están almacenados.
+No se guardan secretos en el repositorio. Recordá **no rotar `PEPPER`** para no invalidar los hashes de licencias ya emitidas.

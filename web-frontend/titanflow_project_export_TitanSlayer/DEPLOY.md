@@ -1,76 +1,106 @@
-# TitanFlow — guía de despliegue (Polar)
+# TitanFlow — guía de despliegue (D1 + Worker unificado)
 
-Los Workers `titanflow-license` y `titanflow-site` están publicados y sus módulos actuales se verificaron contra el código de este paquete. Esta guía sirve para reproducir o actualizar el despliegue.
+## Arquitectura unificada (same-origin)
 
-## URLs y binding
+- **Worker principal (`titanflow-license`)**: <https://titanflow-license.titanflow-license-260.workers.dev>
+  - Sirve el storefront público (`/`, `/get-key`, `/index.html`), `/health`, `/version`, el panel `/admin` y toda la API (`/api/*`) bajo el mismo origen.
+  - Persiste licencias, sesiones de LootLabs, checkouts/eventos de Polar y rate limits en **Cloudflare D1** (`DB`, base `titanflow-licenses`).
+  - Mantiene temporalmente el binding `KEYS_KV` (`921213e0aab14d809b4fb1a68236ffea`) como fallback *read-through* para migrar automáticamente licencias activas previas sin cortar usuarios.
+- **Worker de redirección (`titanflow-site`)**: <https://titanflow-site.titanflow-license-260.workers.dev>
+  - Redirige con `301` (`/`, `/get-key`, `/index.html`) hacia `titanflow-license` preservando path y query strings, y mantiene proxy fallback para `/api/*` por compatibilidad con versiones anteriores del cliente.
 
-- Frontend: <https://titanflow-site.titanflow-license-260.workers.dev>
-- Backend: <https://titanflow-license.titanflow-license-260.workers.dev>
-- KV: binding `KEYS_KV` → namespace `921213e0aab14d809b4fb1a68236ffea`
-- Variable del backend: `PUBLIC_BASE_URL` apunta al frontend.
+---
 
-## Backend — `titanflow-license`
+## Cutover inicial a Cloudflare D1 (paso a paso)
 
-Desde `titanflow-license/`, instalar Wrangler/las dependencias según corresponda y publicar:
+### 1. Crear la base de datos D1
+
+Desde `backend-licencias/titanflow-license/`:
 
 ```bash
 npx wrangler login       # solo si la sesión no está autenticada
+npx wrangler d1 create titanflow-licenses
+```
+
+Copiar el `database_id` devuelto y reemplazar `REPLACE_WITH_D1_DATABASE_ID` en [backend-licencias/titanflow-license/wrangler.toml](../../../backend-licencias/titanflow-license/wrangler.toml).
+
+### 2. Aplicar la migración remota
+
+Desde `backend-licencias/titanflow-license/`:
+
+```bash
+npx wrangler d1 migrations apply titanflow-licenses --remote
+```
+
+### 3. Configurar secretos obligatorios
+
+> **IMPORTANTE:** **No volver a cargar ni cambiar `PEPPER`**. Cambiar `PEPPER` modifica los hashes SHA-256 e invalida todas las licencias existentes.
+
+Verificar o cargar el secreto obligatorio nuevo para LootLabs:
+
+```bash
+npx wrangler secret put LOOTLABS_POSTBACK_SECRET
+```
+
+En el panel de LootLabs, configurar la URL de postback incluyendo `?secret=<TU_SECRETO>` (o el header `X-Postback-Secret`). El endpoint `/api/lootlabs/postback` falla cerrado (`503`) si este secreto no está definido.
+
+Confirmar que permanecen configurados en Cloudflare:
+- `PEPPER` (no rotar)
+- `ADMIN_USER`, `ADMIN_PASSWORD`
+- `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRODUCT_ID`
+
+Variables opcionales en `wrangler.toml` `[vars]` o secretos:
+- `POLAR_PREMIUM_CENTS` (por defecto `200`; acepta pagos `>=` este monto en centavos USD, cubriendo impuestos)
+- `APP_LATEST_VERSION` (ej. `"5.15.0"`) y `APP_DOWNLOAD_URL` para `GET /version`
+
+### 4. Desplegar ambos Workers
+
+Desde `backend-licencias/titanflow-license/`:
+
+```bash
 npx wrangler deploy
 ```
 
-Secretos que deben existir en Cloudflare (introducirlos de forma interactiva; no guardarlos en archivos ni en Git):
-
-```bash
-npx wrangler secret put POLAR_ACCESS_TOKEN
-npx wrangler secret put POLAR_WEBHOOK_SECRET
-npx wrangler secret put POLAR_PRODUCT_ID
-```
-
-También permanecen los secretos del sistema de licencias y del panel (`PEPPER`, `ADMIN_USER`, `ADMIN_PASSWORD`). **No volver a cargar ni cambiar `PEPPER`**, porque cambiaría los hashes e invalidaría licencias existentes. No se deben publicar valores de secretos ni pasarlos al Worker del sitio.
-
-Rutas Polar:
-
-- `POST /api/polar/create-checkout`: crea una sesión para el producto configurado.
-- `POST /api/polar/webhook`: valida Standard Webhooks sobre el cuerpo original y procesa pagos confirmados elegibles.
-- `GET /api/polar/claim?checkout_id=...`: entrega la key solo cuando el checkout está pagado y validado.
-
-El webhook admite eventos `order.paid` y `checkout.updated` con el producto esperado, `USD` y 200 centavos. La licencia Premium dura 7 días. La emisión usa una key determinista por checkout para mantener idempotencia ante reenvíos.
-
-## Frontend — `titanflow-site`
-
-Desde `titanflow-site/`:
+Desde `web-frontend/titanflow_project_export_TitanSlayer/titanflow-site/`:
 
 ```bash
 npx wrangler deploy
 ```
 
-El frontend llama al backend y no necesita tokens de Polar. Tras volver del checkout a `/get-key`, intenta reclamar la licencia.
+### 5. Retirar `KEYS_KV` tras 7 días
 
-## Comprobación básica
+Después de 7 días corridos en producción sobre D1 (cuando hayan vencido las licencias previas de KV), se puede eliminar el bloque `[[kv_namespaces]]` de `backend-licencias/titanflow-license/wrangler.toml` y volver a ejecutar `npx wrangler deploy`.
+
+---
+
+## Comprobación básica post-despliegue
 
 ```bash
 B=https://titanflow-license.titanflow-license-260.workers.dev
 F=https://titanflow-site.titanflow-license-260.workers.dev
 
-curl -i "$B/health"                 # ok:true y polar:true
+curl -i "$B/health"                 # ok:true, storage:"d1", polar:true
 curl -i "$B/admin"                  # 401 sin Basic Auth
-curl -sS "$F/get-key" | grep -E 'LootLabs|12 horas|Polar|7 días'
+curl -i "$B/version"                # 200 JSON si APP_LATEST_VERSION está configurada
+curl -i "$F/get-key"                # 301 hacia $B/get-key
+curl -sS "$B/get-key" | grep -E 'LootLabs|12 horas|Polar|7 días'
 ```
 
-Para probar la creación de una sesión (esto crea un checkout real, pero no efectúa un pago):
+Para probar la creación de una sesión Polar (crea una sesión real sin efectuar pago):
 
 ```bash
 curl -i -X POST "$B/api/polar/create-checkout"
 ```
 
-La respuesta esperada es HTTP `200`, `ok: true` y una URL HTTPS de `polar.sh` (o un subdominio autorizado de Polar). **No completar el checkout durante una prueba técnica.** Una respuesta exitosa solo demuestra la creación de la sesión; no verifica un pago ni la entrega de un webhook real.
+---
 
-## LootLabs y vigencias
+## Pruebas automatizadas locales
 
-El acceso gratuito sigue usando el checkpoint de LootLabs y emite una licencia válida por 12 horas. El backend pasa el ID de sesión solo en `puid`, que LootLabs devuelve como `click_id` en el postback. No se debe enviar el ID como `data`, campo reservado por LootLabs para destinos cifrados. Las rutas de checkpoint, callback y postback permanecen en el backend. El enlace público navega en la misma pestaña e incluye una nota sobre bloqueadores de anuncios/DNS.
+Cada Worker tiene su propia suite autocontenida:
 
-## Estado probado y pendiente
+```bash
+cd backend-licencias/titanflow-license && npm run check && npm test
+cd web-frontend/titanflow_project_export_TitanSlayer/titanflow-site && npm run check && npm test
+```
 
-Verificado el 12 de diciembre de 2026 (hora local UTC−03): `/health`, el `401` esperado de `/admin` sin credenciales, `/get-key`, los bindings y secretos por nombre, los dos módulos publicados y la creación HTTP `200` de una sesión de checkout no pagada. El clic real en el CTA gratuito siguió la redirección `302` y cargó el locker LootLabs en HTTP `200`, con la advertencia de bloqueador prevista. Los hashes SHA-256 publicados coinciden con los locales; ver `RESUMEN_TECNICO_PRODUCCION.md`.
-
-Las 32 pruebas locales pasan. Firma y manejo de webhook están probados con eventos simulados en local, no con un pago/webhook real de Polar. La confirmación en producción de una compra, la emisión Premium posterior y la notificación real quedan pendientes hasta que se complete una transacción autorizada.
+*(Nota: la entrega real de un webhook tras un pago real de Polar sigue requiriendo una transacción autorizada en producción).*

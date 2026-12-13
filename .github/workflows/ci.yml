@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy_production:
+        description: "Deploy Workers to Cloudflare after tests pass"
+        type: boolean
+        required: true
+        default: false
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check syntax & run backend tests
+        working-directory: backend-licencias/titanflow-license
+        run: |
+          npm run check
+          npm test
+
+  frontend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check syntax & run frontend redirector tests
+        working-directory: web-frontend/titanflow_project_export_TitanSlayer/titanflow-site
+        run: |
+          npm run check
+          npm test
+
+  macro-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install macro dependencies
+        run: python -m pip install -r macro-python/TitanSlayer/requirements.txt
+      - name: Run macro unit tests
+        env:
+          PYTHONPATH: macro-python/TitanSlayer
+        run: python -m unittest discover -s macro-python/TitanSlayer/tests -v
+
+  deploy:
+    needs: [backend-tests, frontend-tests, macro-tests]
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_production == true
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify D1 database_id is configured
+        working-directory: backend-licencias/titanflow-license
+        run: |
+          if grep -q "REPLACE_WITH_D1_DATABASE_ID" wrangler.toml; then
+            echo "Error: database_id in wrangler.toml still has placeholder REPLACE_WITH_D1_DATABASE_ID" >&2
+            exit 1
+          fi
+      - name: Apply D1 migrations and deploy titanflow-license
+        working-directory: backend-licencias/titanflow-license
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npx wrangler d1 migrations apply titanflow-licenses --remote
+          npx wrangler deploy
+      - name: Deploy titanflow-site redirector
+        working-directory: web-frontend/titanflow_project_export_TitanSlayer/titanflow-site
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npx wrangler deploy
