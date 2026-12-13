@@ -73,8 +73,8 @@ jobs:
       - name: Verify Cloudflare secrets and D1 database_id
         working-directory: backend-licencias/titanflow-license
         run: |
-          if [ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
-            echo "Error: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets must be configured in GitHub." >&2
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "Error: CLOUDFLARE_API_TOKEN secret must be configured in GitHub." >&2
             exit 1
           fi
           if grep -q "REPLACE_WITH_D1_DATABASE_ID" wrangler.toml; then
@@ -84,11 +84,13 @@ jobs:
       - name: Apply D1 migrations and deploy titanflow-license
         working-directory: backend-licencias/titanflow-license
         run: |
+          [ -n "${CLOUDFLARE_ACCOUNT_ID}" ] || unset CLOUDFLARE_ACCOUNT_ID
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
           npx wrangler d1 migrations apply titanflow-licenses --remote
           npx wrangler deploy
       - name: Deploy titanflow-site redirector
         working-directory: web-frontend/titanflow_project_export_TitanSlayer/titanflow-site
         run: |
+          [ -n "${CLOUDFLARE_ACCOUNT_ID}" ] || unset CLOUDFLARE_ACCOUNT_ID
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
           npx wrangler deploy

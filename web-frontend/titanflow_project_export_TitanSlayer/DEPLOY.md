@@ -60,8 +60,8 @@ Variables opcionales en `wrangler.toml` `[vars]` o secretos:
 El workflow [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) corre los 3 suites de pruebas y despliega automáticamente a producción en cada `push` a `main` (o manualmente con `workflow_dispatch` + `deploy_production: true`), usando el entorno `production` y `concurrency: deploy-production`.
 
 En tu repositorio de GitHub (*Settings → Secrets and variables → Actions*, o dentro del environment `production`), configurá:
-- `CLOUDFLARE_API_TOKEN` (token con permisos `Workers Scripts: Edit` y `D1: Edit`)
-- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN` (obligatorio; token con permisos `Workers Scripts: Edit` y `D1: Edit`)
+- `CLOUDFLARE_ACCOUNT_ID` (opcional; solo requerido si el token tiene acceso a varias cuentas de Cloudflare)
 
 *(Asegurate de haber reemplazado `REPLACE_WITH_D1_DATABASE_ID` en `wrangler.toml` y cargado `LOOTLABS_POSTBACK_SECRET` en Cloudflare antes del primer push a `main`).*
 

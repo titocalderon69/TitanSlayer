@@ -129,10 +129,12 @@ npx wrangler deploy
 
 #### Opción B — Despliegue automático con GitHub Actions al fusionar en `main`
 
+> El workflow duplicado `.github/workflows/deploy.yml` quedó unificado dentro de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) para que un único pipeline ejecute pruebas, migraciones D1 y despliegue sin colisiones.
+
 1. En el repositorio de GitHub (*Settings → Secrets and variables → Actions*, o dentro del environment `production`), configura:
-   - `CLOUDFLARE_API_TOKEN` (con permisos `Workers Scripts: Edit` y `D1: Edit`).
-   - `CLOUDFLARE_ACCOUNT_ID`.
-2. **Antes de fusionar `feat/backend-d1-hardening-ci` en `main`**, confirma que `backend-licencias/titanflow-license/wrangler.toml` ya tiene el `database_id` real commiteado (el job `deploy` de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) falla a propósito si detecta `REPLACE_WITH_D1_DATABASE_ID` o si faltan los secretos de Cloudflare).
+   - `CLOUDFLARE_API_TOKEN` **(obligatorio)**, con permisos `Workers Scripts: Edit` y `D1: Edit`.
+   - `CLOUDFLARE_ACCOUNT_ID` **(opcional)**, necesario solo si el token tiene acceso a más de una cuenta de Cloudflare.
+2. **Antes de fusionar `feat/backend-d1-hardening-ci` en `main`**, confirma que `backend-licencias/titanflow-license/wrangler.toml` ya tiene el `database_id` real commiteado (el job `deploy` de [`.github/workflows/ci.yml`](.github/workflows/ci.yml) falla a propósito si detecta `REPLACE_WITH_D1_DATABASE_ID` o si falta `CLOUDFLARE_API_TOKEN`).
 3. Al hacer `push` a `main`, GitHub Actions ejecutará las 3 suites de pruebas, aplicará las migraciones D1 y desplegará ambos Workers automáticamente. También se puede disparar manualmente desde *Actions → CI → Run workflow* marcando `deploy_production: true`.
 
 ### Paso 5 — Verificar en producción
