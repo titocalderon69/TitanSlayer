@@ -8,6 +8,7 @@ build/
 *.spec
 .env
 .env.*
+.dev.vars
 .DS_Store
 .pytest_cache/
 coverage/
