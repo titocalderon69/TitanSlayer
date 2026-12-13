@@ -2,11 +2,13 @@
   "name": "titanflow-site",
   "private": true,
   "version": "1.0.0",
+  "type": "module",
   "scripts": {
     "check": "node --check src/index.js",
+    "test": "node test/site.test.mjs",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "wrangler": "latest"
+    "wrangler": "^4.0.0"
   }
 }

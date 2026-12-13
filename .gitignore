@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.log
+node_modules/
+.wrangler/
+dist/
+build/
+*.spec
+.env
+.env.*
+.DS_Store
+.pytest_cache/
+coverage/
