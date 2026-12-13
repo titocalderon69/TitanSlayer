@@ -53,7 +53,19 @@ Variables opcionales en `wrangler.toml` `[vars]` o secretos:
 - `POLAR_PREMIUM_CENTS` (por defecto `200`; acepta pagos `>=` este monto en centavos USD, cubriendo impuestos)
 - `APP_LATEST_VERSION` (ej. `"5.15.0"`) y `APP_DOWNLOAD_URL` para `GET /version`
 
-### 4. Desplegar ambos Workers
+### 4. Desplegar ambos Workers (manual o automático por CI)
+
+**Opción A — Despliegue automático con GitHub Actions (recomendado):**
+
+El workflow [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) corre los 3 suites de pruebas y despliega automáticamente a producción en cada `push` a `main` (o manualmente con `workflow_dispatch` + `deploy_production: true`), usando el entorno `production` y `concurrency: deploy-production`.
+
+En tu repositorio de GitHub (*Settings → Secrets and variables → Actions*, o dentro del environment `production`), configurá:
+- `CLOUDFLARE_API_TOKEN` (token con permisos `Workers Scripts: Edit` y `D1: Edit`)
+- `CLOUDFLARE_ACCOUNT_ID`
+
+*(Asegurate de haber reemplazado `REPLACE_WITH_D1_DATABASE_ID` en `wrangler.toml` y cargado `LOOTLABS_POSTBACK_SECRET` en Cloudflare antes del primer push a `main`).*
+
+**Opción B — Despliegue manual desde tu máquina:**
 
 Desde `backend-licencias/titanflow-license/`:
 

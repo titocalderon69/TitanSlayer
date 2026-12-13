@@ -21,4 +21,5 @@ Branch: `feat/backend-d1-hardening-ci` | Delivery strategy: `ask-on-risk` | Test
 ## Log
 - `L1` (2026-12-13): User request verbatim: `"hace todo menos el dominio propio"` (authorized after recommendation covering D1 migration, single-origin unification, backend security/contract hardening, repo hygiene, self-contained tests, and CI, excluding custom domain and excluding remote deploys).
 - `L2` (2026-12-13): Independent verifier confirmed `S1`-`S6` PASS (`0226b95`, `614c4e2`, `312c9ca`, `4a9b785`). Note: `macro-python/TitanSlayer/tests/test_core_fixes.py` could not run locally because `numpy` is not installed in the local Python environment; it is configured to run in `.github/workflows/ci.yml`.
+- `L3` (2026-12-13): User asked: `"hacelo y como puedo probar que funciona correctamente la app?"` — updated `.github/workflows/ci.yml` (`deploy` auto-triggers on push to `main` with `environment: production`, `concurrency: deploy-production`, `CI: "true"`, and Cloudflare secret guards) and updated `DEPLOY.md`.
 - Note: Engram mirror `odd/backend-d1-hardening/tasks` is `pending` because project `titanslayer` is not yet registered in the Engram store.

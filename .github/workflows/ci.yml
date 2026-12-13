@@ -55,9 +55,14 @@ jobs:
 
   deploy:
     needs: [backend-tests, frontend-tests, macro-tests]
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy_production == true
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.deploy_production == true)
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
+      CI: "true"
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
@@ -65,9 +70,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Verify D1 database_id is configured
+      - name: Verify Cloudflare secrets and D1 database_id
         working-directory: backend-licencias/titanflow-license
         run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
+            echo "Error: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets must be configured in GitHub." >&2
+            exit 1
+          fi
           if grep -q "REPLACE_WITH_D1_DATABASE_ID" wrangler.toml; then
             echo "Error: database_id in wrangler.toml still has placeholder REPLACE_WITH_D1_DATABASE_ID" >&2
             exit 1
