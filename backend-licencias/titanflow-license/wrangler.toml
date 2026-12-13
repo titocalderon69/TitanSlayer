@@ -1,0 +1,19 @@
+name = "titanflow-license"
+main = "src/index.js"
+compatibility_date = "2026-12-12"
+workers_dev = true
+
+[vars]
+PUBLIC_BASE_URL = "https://titanflow-site.titanflow-license-260.workers.dev"
+
+[[kv_namespaces]]
+binding = "KEYS_KV"
+id = "921213e0aab14d809b4fb1a68236ffea"
+
+# Secretos (nunca en [vars]):
+#   npx wrangler secret put PEPPER            # YA CARGADO — no volver a cargarlo, invalida todas las licencias
+#   npx wrangler secret put ADMIN_USER
+#   npx wrangler secret put ADMIN_PASSWORD
+#   npx wrangler secret put POLAR_ACCESS_TOKEN
+#   npx wrangler secret put POLAR_WEBHOOK_SECRET
+#   npx wrangler secret put POLAR_PRODUCT_ID

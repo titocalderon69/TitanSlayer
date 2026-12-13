@@ -1,0 +1,7 @@
+name = "titanflow-site"
+main = "src/index.js"
+compatibility_date = "2026-12-12"
+workers_dev = true
+
+[vars]
+# El checkout y el API de Polar se llaman desde el backend; no se exponen secretos aquí.

@@ -1,0 +1,1 @@
+"""Interfaz Tkinter de TitanSlayer."""

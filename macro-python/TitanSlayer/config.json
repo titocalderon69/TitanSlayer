@@ -1,0 +1,127 @@
+{
+  "macros": [
+    {
+      "name": "spawn_01",
+      "image": "spawn_01.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_02",
+      "image": "spawn_02.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_05",
+      "image": "spawn_05.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_06",
+      "image": "spawn_06.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_07",
+      "image": "spawn_07.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_10",
+      "image": "spawn_10.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_14",
+      "image": "spawn_14.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_15",
+      "image": "spawn_15.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_19",
+      "image": "spawn_19.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_20",
+      "image": "spawn_20.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_23",
+      "image": "spawn_23.png",
+      "actions": ""
+    },
+    {
+      "name": "spawn_25",
+      "image": "spawn_25.png",
+      "actions": ""
+    },
+    {
+      "name": "punto_01",
+      "image": "punto_01.png",
+      "actions": "move 276 34 0.000\nmousedown left 276 34\nmove 288 52 0.152\nmove 309 77 0.027\nmove 324 92 0.016\nmove 355 113 0.030\nmove 371 121 0.016\nmove 408 138 0.031\nmove 440 152 0.031\nmove 457 157 0.017\nmove 488 163 0.029\nmove 514 166 0.034\nmove 523 166 0.027\nmove 529 165 0.031\nmove 532 165 0.031\nmove 535 164 0.031\nmove 538 163 0.032\nmove 543 160 0.033\nmove 548 158 0.033\nwait 0.108\nmouseup left\nmove 553 155 1.142\nmove 591 140 0.055\nmove 612 132 0.028\nmove 633 118 0.031\nmousedown left 633 118\nmove 639 113 0.017\nmove 650 104 0.029\nmove 660 97 0.024\nmove 684 82 0.045\nmove 725 53 0.074\nmove 733 48 0.030\nmove 735 47 0.075\nwait 0.067\nmouseup left\nwait 0.771\nmousedown left 735 47\nmove 736 41 0.300\nmove 738 38 0.029\nwait 0.266\nmouseup left\nwait 7.673\ndown winleft\nwait 0.136\ndown shiftleft\nwait 0.056\nhold s 0.136\nup winleft\nup shiftleft\nmove 724 37 0.862\nmove 701 37 0.016\nmove 653 37 0.031\nmove 624 37 0.032\nmove 617 35 0.016\nmove 604 33 0.031\nmove 594 33 0.031\nmove 591 32 0.016\nmove 569 32 0.030\nmove 552 29 0.016\nmove 531 26 0.016\nmove 501 18 0.030\nmove 478 13 0.031\nmove 475 12 0.017\nmove 472 12 0.279\nmove 469 12 0.035\nmove 466 12 0.116\nmove 461 10 0.472\nmove 454 8 0.016\nmove 446 5 0.016\nmove 434 4 0.016\nmove 405 0 0.031\nmove 383 0 0.032\nmove 376 0 0.017\nmove 372 0 0.030\nmove 375 0 0.642\nmove 381 0 0.031\nmove 391 7 1.466\nmove 412 16 0.016\nmove 447 23 0.017\nmove 538 32 0.033\nmove 630 33 0.030\nmove 715 35 0.028\nmove 752 35 0.017\nmove 786 35 0.030\nmove 802 35 0.018\nmove 805 35 0.028\nmove 808 34 0.139\nmove 810 34 0.047\nmove 818 32 0.033\nwait 0.077\nclick 818 32\nmove 814 37 0.313\nmove 810 40 0.016\nmove 805 43 0.029\nmove 799 46 0.032\nmove 797 47 0.017\nmove 791 48 0.031\nmove 787 49 0.016\nmove 783 51 0.030\nmove 781 52 0.047\nmove 778 53 0.031\nmove 772 57 0.031\nmove 766 61 0.033\nmove 766 59 0.186\nmove 778 57 0.030\nmove 792 52 0.031\nmove 800 48 0.031\nmove 809 43 0.031\nmove 811 41 0.047\nmove 811 51 1.751\nmove 811 62 0.017\nmove 811 80 0.031\nmove 811 94 0.030\nmove 810 105 0.031\nmove 808 110 0.016\nmove 807 122 0.032\nmove 806 129 0.017\nmove 804 143 0.030\nmove 802 153 0.030\nmove 801 167 0.031\nmove 798 179 0.032\nmove 797 190 0.031\nmove 797 195 0.016\nmove 796 202 0.039\nmove 793 211 0.025\nmove 792 217 0.016\nmove 790 225 0.027\nmove 788 229 0.031"
+    }
+  ],
+  "selected": "punto_01",
+  "modo_multi": true,
+  "espera_carga": 5.0,
+  "sensibilidad": 50,
+  "auto_contadores": true,
+  "umbral_contador": 85,
+  "mission_result": {
+    "win_path": "indicadores/mission_completed.png",
+    "loss_path": "indicadores/mission_failed.png",
+    "threshold": 0.8,
+    "margin": 0.05,
+    "scales": [
+      0.82,
+      0.85,
+      0.88,
+      0.91,
+      0.94,
+      0.97,
+      1.0,
+      1.03,
+      1.06,
+      1.09,
+      1.12,
+      1.15,
+      1.18
+    ],
+    "roi": [
+      0.15,
+      0.02,
+      0.85,
+      0.6
+    ],
+    "confirm_frames": 2,
+    "interval": 0.4
+  },
+  "hotkeys": {
+    "record": "f6",
+    "start": "f7",
+    "pause": "f5",
+    "stop": "f8",
+    "capture": "f9",
+    "window": "caps lock"
+  },
+  "discord_url": "",
+  "minimize_on_start": true,
+  "stats": {
+    "scrolls": 0,
+    "fragments": 0,
+    "serums": 0,
+    "games": 0,
+    "yellow_fragments": 0,
+    "red_fragments": 0,
+    "green_fragments": 0,
+    "blue_fragments": 0
+  },
+  "wins": 0,
+  "losses": 0,
+  "run_times": []
+}
