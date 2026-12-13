@@ -1,0 +1,40 @@
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install wrangler
+        run: npm install -g wrangler
+
+      - name: Check syntax (backend)
+        working-directory: backend-licencias/titanflow-license
+        run: npm run check
+
+      - name: Check syntax (frontend)
+        working-directory: web-frontend/titanflow_project_export_TitanSlayer/titanflow-site
+        run: npm run check
+
+      - name: Deploy backend (titanflow-license)
+        working-directory: backend-licencias/titanflow-license
+        run: wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Deploy frontend (titanflow-site)
+        working-directory: web-frontend/titanflow_project_export_TitanSlayer/titanflow-site
+        run: wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
