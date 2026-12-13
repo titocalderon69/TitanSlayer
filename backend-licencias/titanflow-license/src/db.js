@@ -59,9 +59,14 @@ export async function bindLicenseHwidAtomic(env, digest, hwidHash) {
 }
 
 export async function listLicenses(env, limit = 500) {
+  const showCode = env.ADMIN_SHOW_CODE === 'off' ? 'off' : 'on';
   const res = await env.DB.prepare(
-    'SELECT digest AS hash, status, hwid_hash, expires_at, created_at, source, code FROM licenses ORDER BY created_at DESC LIMIT ?'
-  ).bind(limit).all();
+    `SELECT l.digest AS hash, l.status, l.hwid_hash, l.expires_at, l.created_at, l.source,
+            CASE WHEN ? = 'off' THEN NULL ELSE COALESCE(l.code, (SELECT pc.license_key FROM polar_checkouts pc WHERE pc.license_digest = l.digest LIMIT 1)) END AS code
+     FROM licenses l
+     ORDER BY l.created_at DESC
+     LIMIT ?`
+  ).bind(showCode, limit).all();
   return res?.results || [];
 }
 

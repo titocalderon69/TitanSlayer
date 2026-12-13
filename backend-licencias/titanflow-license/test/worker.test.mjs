@@ -227,7 +227,17 @@ try {
   r = await call('/admin');
   check('/admin sin auth -> 401', r.status === 401 && r.headers.get('www-authenticate')?.includes('Basic'), r.status);
   r = await call('/admin', { headers: { Authorization: basic } });
+  const adminHtml = await r.text();
   check('/admin con auth -> 200', r.status === 200, r.status);
+  check('/admin usa dashboard moderno (KPIs, búsqueda, filtros, toast y sin grilla tosca)',
+    adminHtml.includes('id="search"') &&
+    adminHtml.includes('id="filter-status"') &&
+    adminHtml.includes('id="filter-source"') &&
+    adminHtml.includes('id="kpi-total"') &&
+    adminHtml.includes('id="toast"') &&
+    !adminHtml.includes('td,th{border:1px solid'),
+    'HTML del dashboard no coincide'
+  );
 
   r = await post('/admin/license/create', { hours: 12 }, { Authorization: basic, 'Sec-Fetch-Site': 'cross-site' });
   check('/admin POST cross-site -> 403', r.status === 403, r.status);
@@ -300,6 +310,12 @@ try {
   v = await verify(freeKey, 'HWID-FREE');
   check('key gratuita válida 12 h', v.d.valid && Math.abs(Date.parse(v.d.expires_at) - Date.now() - 12 * 3600000) < 120000, JSON.stringify(v.d));
 
+  list = await (await call('/admin/licenses', { headers: { Authorization: basic } })).json();
+  check('/admin/licenses muestra key legible de LootLabs',
+    list.some(x => x.source === 'lootlabs' && x.code === freeKey),
+    JSON.stringify(list.filter(x => x.source === 'lootlabs'))
+  );
+
   // 7. Polar checkout, webhook validation, price >= expected, idempotency, claim
   r = await call('/api/polar/create-checkout', { method: 'POST' });
   d = await r.json();
@@ -337,6 +353,21 @@ try {
   r = await call('/admin/licenses', { headers: { Authorization: basic } });
   list = await r.json();
   check('solo una licencia Polar emitida', list.filter(x => x.source === 'polar').length === 1, JSON.stringify(list.filter(x => x.source === 'polar')));
+  check('/admin/licenses muestra key legible de Polar',
+    list.some(x => x.source === 'polar' && x.code === premiumKey),
+    JSON.stringify(list.filter(x => x.source === 'polar'))
+  );
+
+  // ADMIN_SHOW_CODE=off hides plaintext codes in storage and /admin/licenses
+  const offEnv = { ...env, ADMIN_SHOW_CODE: 'off' };
+  const offCreate = await post('/admin/license/create', { hours: 12 }, { Authorization: basic }, offEnv);
+  const offDigest = (await offCreate.json()).hash;
+  const offList = await (await call('/admin/licenses', { headers: { Authorization: basic } }, offEnv)).json();
+  const offRow = offList.find(x => x.hash === offDigest);
+  check('ADMIN_SHOW_CODE=off oculta code en creación y listado',
+    Boolean(offRow) && offRow.code === null && offList.every(x => x.code === null),
+    JSON.stringify(offRow)
+  );
 
   // Tax-inclusive & configurable Polar amount
   const taxId = '11111111-2222-4333-8444-666666666666';

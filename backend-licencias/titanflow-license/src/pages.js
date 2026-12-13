@@ -128,85 +128,335 @@ export function storefrontPage() {
 }
 
 export function adminPage(siteOrigin) {
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TitanFlow · Admin</title><style>
-body{font:15px/1.5 system-ui;max-width:1180px;margin:36px auto;padding:0 18px;background:#f5f5f0;color:#0d0a0c}
-h1{font-family:Georgia,serif;font-weight:400;font-size:34px;margin:6px 0 18px}
-input,select,button{padding:9px 12px;margin:3px;border:1px solid #bbb;border-radius:5px;font:inherit;background:#fff}
-button{background:#0d0a0c;color:#fff;cursor:pointer}
-button.ghost{background:#fff;color:#0d0a0c;border-color:#c9c6bb}
-button.danger{border-color:#b58b43;color:#7a1d1d;background:#fff}
-table{border-collapse:collapse;width:100%;background:#fff;margin-top:20px}
-td,th{border:1px solid #d8d8d0;padding:9px;text-align:left;vertical-align:middle}
-th{background:#faf9f4;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
-code{font:600 13px ui-monospace,monospace}
-.created{display:none;background:#fffdf1;border:2px solid #b58b43;border-radius:8px;padding:18px;margin:20px 0}
-.created code{display:block;font:700 22px ui-monospace,monospace;letter-spacing:1px;margin:10px 0;word-break:break-all}
-.muted{color:#6d6a62}.stats{color:#6d6a62;font-size:13px;margin-top:8px}
+  return `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TitanFlow · Panel de Licencias</title><style>
+:root{
+  --paper:#f5f5f0;--ink:#0d0a0c;--muted:#68645d;--gold:#b58b43;--line:#e4e1d8;--white:#fff;
+  --ok-bg:#edf7ef;--ok-ink:#1a6330;--warn-bg:#fdf4e7;--warn-ink:#8c5412;--err-bg:#fbeaea;--err-ink:#8f1f1f;
+  --shadow:0 1px 2px rgba(13,10,12,.04),0 8px 24px rgba(13,10,12,.04)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:inherit;text-decoration:none}
+.shell{max-width:1220px;margin:0 auto;padding:28px 24px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.brand-wrap{display:flex;align-items:center;gap:12px}
+.brand{font-weight:800;letter-spacing:.14em;font-size:15px}.brand i{font-style:normal;color:var(--gold)}
+.pill-admin{background:var(--ink);color:#fff;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:999px}
+.top-actions{display:flex;align-items:center;gap:10px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:26px 0 22px;flex-wrap:wrap}
+h1{font-family:Georgia,serif;font-weight:400;font-size:38px;line-height:1.05;margin:0;letter-spacing:-.02em}
+.subtitle{color:var(--muted);margin:6px 0 0;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.kpi{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.kpi-val{font-family:Georgia,serif;font-size:32px;line-height:1.15;margin-top:6px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.create-card{padding:18px 20px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.create-copy strong{display:block;font-size:14px}.create-copy span{color:var(--muted);font-size:13px}
+.create-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+input,select,button{font:inherit;border-radius:8px;transition:background .15s,border-color .15s,opacity .15s}
+select,input[type=search]{background:#faf9f6;border:1px solid var(--line);padding:9px 12px;color:var(--ink);min-height:38px}
+select:focus,input[type=search]:focus{outline:2px solid rgba(181,139,67,.35);border-color:var(--gold);background:var(--white)}
+button,.btn-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;min-height:38px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;font-size:13px;cursor:pointer;border-radius:8px}
+button:hover,.btn-link:hover{opacity:.9}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.ghost,.btn-link.ghost{background:var(--white);color:var(--ink);border-color:var(--line)}
+button.ghost:hover,.btn-link.ghost:hover{background:#faf9f6;border-color:#cbc7bc;opacity:1}
+button.sm{min-height:30px;padding:5px 10px;font-size:12px;border-radius:6px}
+button.danger{background:var(--white);color:var(--err-ink);border-color:#ebd0d0}
+button.danger:hover{background:var(--err-bg);border-color:#dfb2b2;opacity:1}
+.created{display:none;background:#fffdf3;border:1.5px solid var(--gold);border-radius:12px;padding:18px 20px;margin-bottom:18px}
+.created-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.created-eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.created code{display:block;font:700 22px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;margin:8px 0 12px;word-break:break-all}
+.created-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.toolbar{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.toolbar-left{display:flex;align-items:center;gap:10px;flex:1;min-width:240px;flex-wrap:wrap}
+.search-input{flex:1;min-width:220px;max-width:360px}
+.count-note{font-size:12px;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 16px;background:#faf9f6;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#fcfbf8}
+.key-cell{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.key-code{font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f5f3ec;border:1px solid var(--line);padding:4px 8px;border-radius:6px;letter-spacing:.04em}
+.legacy-label{font-size:12px;color:var(--muted);font-style:italic}
+.hash-sub{display:block;margin-top:4px;font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge-active{background:var(--ok-bg);color:var(--ok-ink)}
+.badge-expired{background:var(--warn-bg);color:var(--warn-ink)}
+.badge-revoked{background:var(--err-bg);color:var(--err-ink)}
+.badge-src{background:#f2f0e9;color:var(--ink)}
+.badge-src-polar{background:#f7efe0;color:#7a5618}
+.badge-free{background:#f2f0e9;color:var(--muted)}
+.badge-bound{background:#eef2f7;color:#274469}
+.exp-main{font-size:13px;white-space:nowrap}.exp-rel{display:block;font-size:12px;color:var(--muted)}
+.actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.empty{padding:38px 20px;text-align:center;color:var(--muted)}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;box-shadow:0 10px 28px rgba(0,0,0,.18);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s,transform .18s;z-index:50}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.err{background:var(--err-ink)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+  .shell{padding:18px 14px 48px}
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tbody tr{padding:12px 16px;border-bottom:1px solid var(--line)}
+  tbody tr:last-child{border-bottom:none}
+  td{border:none;padding:6px 0}
+  td::before{content:attr(data-label);display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+}
 </style></head><body>
-<p class="muted">TITANFLOW / ADMIN</p>
-<h1>Licencias</h1>
-<form id="create"><select name="duration"><option value="12" selected>12 horas</option><option value="24">24 horas</option><option value="168">7 días</option></select><button>Generar key manual</button> <button type="button" class="ghost" id="reload">Actualizar</button></form>
-<section id="created" class="created"><strong>Key generada</strong><code id="newkey"></code><button id="copy" type="button">Copiar</button> <a id="open" target="_blank" rel="noopener">Abrir /get-key</a><p class="muted" id="status"></p></section>
-<p id="msg" class="muted"></p>
-<table><thead><tr><th>Key</th><th>Hash</th><th>Estado</th><th>HWID</th><th>Origen</th><th>Expira</th><th>Acciones</th></tr></thead><tbody id="rows"></tbody></table>
-<p class="stats" id="stats"></p>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand-wrap">
+      <a class="brand" href="/"><i>TITAN</i>/SLAYER</a>
+      <span class="pill-admin">Admin</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn-link ghost sm" href="/get-key" target="_blank" rel="noopener">Ver /get-key ↗</a>
+      <button type="button" class="ghost sm" id="reload">Actualizar</button>
+    </div>
+  </header>
+
+  <section class="head">
+    <div>
+      <h1>Gestión de licencias</h1>
+      <p class="subtitle">Consultá keys emitidas por Polar, LootLabs o creación manual, filtrá estados y administrá dispositivos.</p>
+    </div>
+  </section>
+
+  <section class="kpis" aria-label="Resumen">
+    <article class="kpi"><div class="kpi-label">Total</div><div class="kpi-val" id="kpi-total">—</div></article>
+    <article class="kpi"><div class="kpi-label">Activas vigentes</div><div class="kpi-val" id="kpi-active">—</div></article>
+    <article class="kpi"><div class="kpi-label">Con HWID vinculado</div><div class="kpi-val" id="kpi-bound">—</div></article>
+    <article class="kpi"><div class="kpi-label">Premium (Polar)</div><div class="kpi-val" id="kpi-polar">—</div></article>
+  </section>
+
+  <section class="card create-card">
+    <div class="create-copy">
+      <strong>Generar licencia manual</strong>
+      <span>Ideal para soporte, pruebas o entregas directas sin pasar por checkpoint.</span>
+    </div>
+    <form id="create" class="create-form">
+      <select name="duration" aria-label="Duración de la licencia">
+        <option value="12" selected>12 horas</option>
+        <option value="24">24 horas</option>
+        <option value="168">7 días</option>
+        <option value="720">30 días</option>
+      </select>
+      <button type="submit">Generar key manual</button>
+    </form>
+  </section>
+
+  <section id="created" class="created" aria-live="polite">
+    <div class="created-top">
+      <div>
+        <div class="created-eyebrow">Key manual generada</div>
+        <code id="newkey"></code>
+      </div>
+      <button type="button" class="ghost sm" id="close-created">Cerrar</button>
+    </div>
+    <div class="created-actions">
+      <button id="copy" type="button" class="sm">Copiar key</button>
+      <a id="open" class="btn-link ghost sm" target="_blank" rel="noopener">Abrir en /get-key ↗</a>
+      <span class="count-note" id="status"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <input type="search" id="search" class="search-input" placeholder="Buscar por key, hash o HWID…" aria-label="Buscar licencias">
+        <select id="filter-status" aria-label="Filtrar por estado">
+          <option value="all">Todos los estados</option>
+          <option value="active">Activas</option>
+          <option value="expired">Expiradas</option>
+          <option value="revoked">Revocadas</option>
+        </select>
+        <select id="filter-source" aria-label="Filtrar por origen">
+          <option value="all">Todos los orígenes</option>
+          <option value="polar">Polar</option>
+          <option value="lootlabs">LootLabs</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <span class="count-note" id="stats"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Key / Hash</th><th>Estado</th><th>Origen</th><th>Dispositivo</th><th>Vencimiento</th><th>Acciones</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="empty" hidden>Todavía no hay licencias que coincidan con el filtro.</div>
+    </div>
+  </section>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
 var SITE = ${JSON.stringify(siteOrigin)};
-var rows = document.getElementById('rows'), msg = document.getElementById('msg'), box = document.getElementById('created'),
+var rows = document.getElementById('rows'), emptyEl = document.getElementById('empty'), box = document.getElementById('created'),
     keyEl = document.getElementById('newkey'), statusEl = document.getElementById('status'), openLink = document.getElementById('open'),
-    statsEl = document.getElementById('stats');
+    statsEl = document.getElementById('stats'), searchEl = document.getElementById('search'),
+    filterStatusEl = document.getElementById('filter-status'), filterSourceEl = document.getElementById('filter-source'),
+    toastEl = document.getElementById('toast');
+var licenses = [], toastTimer = null;
+
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function fmt(d){ return d ? new Date(d).toLocaleString('es-AR') : 'Nunca'; }
+function toast(msg, isErr){
+  toastEl.textContent = msg;
+  toastEl.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.className = 'toast'; }, 2600);
+}
+function isExpired(x){ return Boolean(x.expires_at && Date.parse(x.expires_at) <= Date.now()); }
+function effectiveStatus(x){
+  if (x.status === 'revoked') return 'revoked';
+  if (isExpired(x)) return 'expired';
+  return x.status === 'active' ? 'active' : 'revoked';
+}
+function fmt(d){ return d ? new Date(d).toLocaleString('es-AR') : 'Sin vencimiento'; }
+function relTime(d){
+  if (!d) return 'Permanente';
+  var diff = Date.parse(d) - Date.now();
+  if (!Number.isFinite(diff)) return '';
+  if (diff <= 0) return 'Vencida';
+  var mins = Math.round(diff / 60000);
+  if (mins < 60) return 'En ' + mins + ' min';
+  var hrs = Math.round(diff / 3600000);
+  if (hrs < 48) return 'En ' + hrs + ' h';
+  return 'En ' + Math.round(diff / 86400000) + ' días';
+}
+function sourceLabel(s){
+  var map = { polar: 'Polar', lootlabs: 'LootLabs', admin: 'Admin', 'kv-migrated': 'KV previa' };
+  return map[s] || (s || '—');
+}
 function post(url, body){ return fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }); }
+
+function updateKpis(all){
+  var activeCount = 0, boundCount = 0, polarCount = 0;
+  for (var i = 0; i < all.length; i++){
+    var x = all[i];
+    if (effectiveStatus(x) === 'active') activeCount++;
+    if (x.hwid_hash) boundCount++;
+    if (x.source === 'polar') polarCount++;
+  }
+  document.getElementById('kpi-total').textContent = String(all.length);
+  document.getElementById('kpi-active').textContent = String(activeCount);
+  document.getElementById('kpi-bound').textContent = String(boundCount);
+  document.getElementById('kpi-polar').textContent = String(polarCount);
+}
+
 function rowHtml(x){
-  return '<tr><td><code>' + esc(x.code || '—') + '</code>' + (x.code ? ' <button class="ghost" data-copy="' + esc(x.code) + '">Copiar</button>' : '') + '</td>' +
-      '<td><code>' + esc(String(x.hash).slice(0,10)) + '…</code></td>' +
-      '<td>' + esc(x.status) + '</td>' +
-      '<td><code>' + esc((x.hwid_hash || '').slice(0,10) || '—') + '</code></td>' +
-      '<td>' + esc(x.source || '—') + '</td>' +
-      '<td>' + esc(fmt(x.expires_at)) + '</td>' +
-      '<td><button class="ghost" data-h="' + esc(x.hash) + '" data-a="revoke">Revocar</button>' +
-      '<button class="ghost" data-h="' + esc(x.hash) + '" data-a="reactivate">Reactivar</button>' +
-      '<button class="ghost" data-h="' + esc(x.hash) + '" data-a="release">Liberar HWID</button>' +
-      '<button class="danger" data-h="' + esc(x.hash) + '" data-a="delete">Borrar</button></td></tr>';
+  var st = effectiveStatus(x);
+  var stMeta = {
+    active: ['badge-active', 'Activa'],
+    expired: ['badge-expired', 'Expirada'],
+    revoked: ['badge-revoked', 'Revocada']
+  }[st] || ['badge-revoked', esc(x.status)];
+
+  var keyBlock = x.code
+    ? '<div class="key-cell"><span class="key-code">' + esc(x.code) + '</span><button type="button" class="ghost sm" data-copy="' + esc(x.code) + '">Copiar</button></div>'
+    : '<span class="legacy-label">Solo hash (emisión previa)</span>';
+
+  var deviceHtml = x.hwid_hash
+    ? '<span class="badge badge-bound" title="' + esc(x.hwid_hash) + '">Vinculado</span><span class="hash-sub">' + esc(x.hwid_hash.slice(0,12)) + '…</span>'
+    : '<span class="badge badge-free">Libre</span>';
+
+  var srcClass = x.source === 'polar' ? 'badge-src badge-src-polar' : 'badge-src';
+
+  var btns = [];
+  if (st === 'active') btns.push('<button type="button" class="ghost sm" data-h="' + esc(x.hash) + '" data-a="revoke">Revocar</button>');
+  if (x.status === 'revoked' && !isExpired(x)) btns.push('<button type="button" class="ghost sm" data-h="' + esc(x.hash) + '" data-a="reactivate">Reactivar</button>');
+  if (x.hwid_hash) btns.push('<button type="button" class="ghost sm" data-h="' + esc(x.hash) + '" data-a="release">Liberar HWID</button>');
+  btns.push('<button type="button" class="danger sm" data-h="' + esc(x.hash) + '" data-a="delete">Borrar</button>');
+
+  return '<tr>' +
+    '<td data-label="Key / Hash">' + keyBlock + '<span class="hash-sub" title="' + esc(x.hash) + '">#' + esc(String(x.hash).slice(0,12)) + '…</span></td>' +
+    '<td data-label="Estado"><span class="badge ' + stMeta[0] + '">' + stMeta[1] + '</span></td>' +
+    '<td data-label="Origen"><span class="badge ' + srcClass + '">' + esc(sourceLabel(x.source)) + '</span></td>' +
+    '<td data-label="Dispositivo">' + deviceHtml + '</td>' +
+    '<td data-label="Vencimiento"><span class="exp-main">' + esc(fmt(x.expires_at)) + '</span><span class="exp-rel">' + esc(relTime(x.expires_at)) + '</span></td>' +
+    '<td data-label="Acciones"><div class="actions">' + btns.join('') + '</div></td>' +
+  '</tr>';
 }
-function render(a){
-  msg.textContent = a.length ? '' : 'Todavía no hay licencias.';
-  statsEl.textContent = a.length ? ('Total: ' + a.length + ' · Activas: ' + a.filter(function(x){return x.status==='active';}).length) : '';
-  rows.innerHTML = a.map(rowHtml).join('');
+
+function applyFilters(){
+  var q = searchEl.value.trim().toLowerCase();
+  var st = filterStatusEl.value;
+  var src = filterSourceEl.value;
+  var filtered = licenses.filter(function(x){
+    if (st !== 'all' && effectiveStatus(x) !== st) return false;
+    if (src !== 'all' && String(x.source || '') !== src) return false;
+    if (q) {
+      var hay = (String(x.code || '') + ' ' + String(x.hash || '') + ' ' + String(x.hwid_hash || '')).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  statsEl.textContent = 'Mostrando ' + filtered.length + ' de ' + licenses.length;
+  rows.innerHTML = filtered.map(rowHtml).join('');
+  emptyEl.hidden = filtered.length > 0;
 }
+
 async function load(){
   var r = await fetch('/admin/licenses', { headers:{'Accept':'application/json'} });
-  if (!r.ok) { msg.textContent = 'No se pudo cargar la tabla.'; return; }
-  render(await r.json());
+  if (!r.ok) { toast('No se pudo cargar la lista de licencias.', true); return; }
+  licenses = await r.json();
+  updateKpis(licenses);
+  applyFilters();
 }
+
 rows.addEventListener('click', async function(e){
   var b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.copy) { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copiada'; return; }
+  if (b.dataset.copy) {
+    await navigator.clipboard.writeText(b.dataset.copy);
+    toast('Key copiada al portapapeles.');
+    return;
+  }
   if (!b.dataset.a) return;
   if (b.dataset.a === 'delete' && !confirm('¿Borrar esta licencia definitivamente?')) return;
   b.disabled = true;
   var r = await post('/admin/license/action', { hash: b.dataset.h, action: b.dataset.a });
-  if (!r.ok) { var d = await r.json().catch(function(){ return {}; }); msg.textContent = d.error || 'Error'; }
+  if (!r.ok) {
+    var d = await r.json().catch(function(){ return {}; });
+    toast(d.error || 'No se pudo completar la acción.', true);
+  } else {
+    toast('Licencia actualizada.');
+  }
   load();
 });
+
 document.getElementById('create').onsubmit = async function(e){
   e.preventDefault();
   var r = await post('/admin/license/create', { hours: Number(new FormData(e.target).get('duration')) });
-  var d = await r.json();
+  var d = await r.json().catch(function(){ return {}; });
   if (r.ok) {
     keyEl.textContent = d.key;
     openLink.href = SITE + '/get-key?key=' + encodeURIComponent(d.key);
     box.style.display = 'block';
-    statusEl.textContent = 'Vence ' + fmt(d.expires_at);
+    statusEl.textContent = 'Vence: ' + fmt(d.expires_at);
+    toast('Key manual generada.');
     load();
-  } else { msg.textContent = d.error || 'Error'; }
+  } else {
+    toast(d.error || 'Error al generar la key.', true);
+  }
 };
+
 document.getElementById('copy').onclick = async function(){
   await navigator.clipboard.writeText(keyEl.textContent);
-  statusEl.textContent = 'Copiada.';
+  toast('Key copiada al portapapeles.');
 };
+document.getElementById('close-created').onclick = function(){ box.style.display = 'none'; };
 document.getElementById('reload').onclick = load;
+searchEl.oninput = applyFilters;
+filterStatusEl.onchange = applyFilters;
+filterSourceEl.onchange = applyFilters;
 load();
 </script></body></html>`;
 }

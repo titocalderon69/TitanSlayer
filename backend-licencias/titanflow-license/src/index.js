@@ -137,7 +137,8 @@ async function issueFromSession(id, session, env) {
     hwid_hash: null,
     expires_at: expires,
     created_at: nowIso,
-    source: session.provider || 'lootlabs'
+    source: session.provider || 'lootlabs',
+    code: env.ADMIN_SHOW_CODE !== 'off' ? key : null
   });
   return { key, expires_at: expires };
 }
@@ -231,7 +232,8 @@ async function issuePolarPremium(checkoutId, orderId, paidAt, env) {
     hwid_hash: null,
     expires_at: expiresAt,
     created_at: createdAt,
-    source: 'polar'
+    source: 'polar',
+    code: env.ADMIN_SHOW_CODE !== 'off' ? key : null
   });
 
   return insertPolarCheckoutIdempotent(env, {
