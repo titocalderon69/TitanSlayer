@@ -23,7 +23,7 @@ from titanslayer import __version__
 
 LOG = logging.getLogger("TitanSlayer")
 
-GET_KEY_URL = "https://titanflow-site.titanflow-license-260.workers.dev/get-key"
+GET_KEY_URL = "https://titanflow-license.titanflow-license-260.workers.dev/get-key"
 API_BASE_URL = "https://titanflow-license.titanflow-license-260.workers.dev"
 VERIFY_PATH = "/api/license/verify"
 MAX_SESSION = 24 * 3600
