@@ -2,47 +2,62 @@
  * Páginas HTML del Worker unificado: storefront público (/ y /get-key) y panel /admin.
  */
 
+const LOGO_SVG = `
+<svg class="brand-mark" width="34" height="34" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="TitanSlayer">
+  <path d="M13 1.5 C8.5 1.5 5 4 5 8 L5 21 C5 24 9 24 9 22 L13 24 L17 22 C21 24 25 24 25 21 L25 8 C25 4 22.5 1.5 13 1.5 Z" stroke="#FFFFFF" stroke-width="1.6"/>
+  <path d="M6.5 9.5 L19.5 16.5 M19.5 9.5 L6.5 16.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="6.5" cy="9.5" r="0.9" fill="#FFFFFF"/>
+  <circle cx="19.5" cy="16.5" r="0.9" fill="#FFFFFF"/>
+</svg>
+`;
+
 const STOREFRONT_HTML = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="TitanSlayer — acceso gratuito y premium para tu macro"><title>TitanSlayer — Obtener key</title>
 <style>
-:root{--paper:#f5f5f0;--ink:#0d0a0c;--muted:#68645d;--gold:#b58b43;--line:#d9d6cc;--white:#fff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+:root{--paper:#0A0A0A;--ink:#FFFFFF;--muted:#888888;--line:#333333;--border:#444444;--white:#FFFFFF}
+*{-box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
-.shell{max-width:1160px;margin:auto;padding:0 28px}
+#titan-bg{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:-1;opacity:0.35}
+.shell{max-width:1160px;margin:auto;padding:0 28px;position:relative;z-index:1}
 .nav{height:84px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-.brand{font-weight:800;letter-spacing:.14em;font-size:16px}.brand i{font-style:normal;color:var(--gold)}
-.links{display:flex;gap:28px;color:var(--muted);font-size:13px}.links a:hover{color:var(--ink)}
-.hero{padding:82px 0 46px;max-width:790px}
-.eyebrow{font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.brand{display:flex;align-items:center;gap:14px;font-weight:800;letter-spacing:.14em;font-size:20px}
+.brand-mark{display:block}
+.links{display:flex;gap:32px;color:var(--muted);font-size:15px}.links a:hover{color:var(--ink)}
+.hero{padding:82px 0 46px;max-width:790px;position:relative;z-index:1}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
 h1,h2,h3{font-family:Georgia,serif;font-weight:400;line-height:1.04}
-h1{font-size:clamp(54px,8vw,94px);margin:20px 0 18px;letter-spacing:-.04em}h1 em,h2 em{font-style:italic;color:var(--gold)}
+h1{font-size:clamp(54px,8vw,94px);margin:20px 0 18px;letter-spacing:-.04em}h1 em,h2 em{font-style:italic;color:var(--ink)}
 .lede{color:var(--muted);font-size:17px;max-width:650px}
-.plans{display:grid;grid-template-columns:1fr 1.08fr;gap:18px;margin:24px 0 28px}
-.plan{background:var(--white);border:1px solid var(--line);padding:30px;min-height:360px;display:flex;flex-direction:column}
-.plan.premium{border:2px solid var(--ink);position:relative}
-.badge{position:absolute;right:20px;top:20px;background:var(--ink);color:#fff;padding:5px 8px;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.plans{display:grid;grid-template-columns:1fr 1.08fr;gap:18px;margin:24px 0 28px;position:relative;z-index:1}
+.plan{background:#111111;border:1px solid var(--line);padding:30px;min-height:360px;display:flex;flex-direction:column;position:relative;z-index:1}
+.plan.premium{border:2px solid var(--white);position:relative}
+.badge{position:absolute;right:20px;top:20px;background:var(--white);color:var(--ink);padding:6px 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;z-index:2}
 .plan h2{font-size:39px;margin:14px 0 8px}
 .price{font:30px Georgia,serif;margin:6px 0 14px}.price small{font:14px system-ui;color:var(--muted)}
 .plan p,.plan li{color:var(--muted)}.plan ul{padding-left:20px;margin:12px 0 24px}
-.button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ink);background:var(--ink);color:#fff;padding:13px 18px;font-weight:800;cursor:pointer;min-height:48px;font:inherit}
-.button.light{background:transparent;color:var(--ink)}.button.gold{border-color:var(--gold);background:var(--gold);color:var(--ink)}
-.plan .button{margin-top:auto}
-.note{color:var(--muted);font-size:12px;margin:13px 0 0}
-.done{align-self:flex-start;margin-top:10px;font-size:13px;color:var(--gold);border-bottom:1px solid var(--gold);padding-bottom:2px}
-.result{background:#fffdf1;border:2px solid var(--gold);padding:25px;margin:26px 0 100px}
-.result code{display:block;font:700 25px ui-monospace,monospace;letter-spacing:1px;word-break:break-all;margin:12px 0 18px}
+.button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--white);background:var(--ink);color:var(--white);padding:13px 18px;font-weight:800;cursor:pointer;min-height:48px;font:inherit;z-index:2}
+.button.light{background:transparent;color:var(--white);border:1px solid var(--line)}
+.button.light:hover{background:var(--white);border-color:var(--white);color:var(--ink)}
+.button:hover{opacity:.92}
+.plan .button{margin-top:auto;z-index:2}
+.note{color:var(--muted);font-size:14px;margin:13px 0 0;z-index:2;position:relative}
+.done{align-self:flex-start;margin-top:10px;font-size:13px;color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px;z-index:2}
+.result{background:#111111;border:2px solid var(--border);padding:25px;margin:26px 0 100px;position:relative;z-index:1}
+.result code{display:block;font:700 25px ui-monospace,monospace;letter-spacing:1px;word-break:break-all;margin:12px 0 18px;color:var(--ink)}
 .result .button{min-height:42px;padding:9px 14px}
-.error{border-left:3px solid var(--gold);padding:12px 15px;background:#fff;margin:15px 0;color:var(--muted)}
-.footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:12px;display:flex;justify-content:space-between}
+.error{border-left:3px solid var(--white);padding:12px 15px;background:#1a1a1a;margin:15px 0;color:var(--muted);position:relative;z-index:1}
+.footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;position:relative;z-index:1}
 @media(max-width:760px){.shell{padding:0 18px}.links{gap:12px}.plans{grid-template-columns:1fr}.hero{padding-top:58px}h1{font-size:62px}.footer{display:block}.footer span{display:block;margin-top:8px}}
 </style></head>
-<body><div class="shell">
-<nav class="nav"><a class="brand" href="/"><i>TITAN</i>/SLAYER</a><div class="links"><a href="/">Inicio</a><a href="/get-key">Obtener key</a></div></nav>
+<body>
+<canvas id="titan-bg"></canvas>
+<div class="shell">
+<nav class="nav"><a class="brand" href="/">${LOGO_SVG}<span>TITAN/SLAYER</span></a><div class="links"><a href="/">Inicio</a><a href="/get-key">Obtener key</a></div></nav>
 <main>
 <section class="hero"><div class="eyebrow">TITANSLAYER / ACCESS</div><h1>Elegí tu<br><em>forma de acceso.</em></h1>
-<p class="lede">Un checkpoint gratuito para probar durante 12 horas o una activación Premium continua por 7 días, sin anuncios ni checkpoints.</p>
+<p class="lede">Un checkpoint gratuito para probar durante 12 horas o una activación Premium continua sin anuncios ni checkpoints.</p>
 <div id="error"></div></section>
 <section id="plans" class="plans">
 <article class="plan"><div class="eyebrow">ACCESO GRATUITO</div><h2>12 horas</h2>
@@ -52,18 +67,18 @@ h1{font-size:clamp(54px,8vw,94px);margin:20px 0 18px;letter-spacing:-.04em}h1 em
 <a class="done" href="/api/callback?provider=lootlabs">Ya completé el checkpoint →</a>
 <p class="note">Si el checkpoint no abre o da error de conexión, desactivá temporalmente tu bloqueador de anuncios/DNS y volvé a intentarlo.</p>
 </article>
-<article class="plan premium"><span class="badge">Recomendado</span><div class="eyebrow">ACCESO PREMIUM</div><h2>7 días</h2>
+<article class="plan premium"><span class="badge">Recomendado</span><div class="eyebrow">ACCESO PREMIUM</div><h2>Permanente</h2>
 <div class="price">$2.00 <small>USD</small></div>
-<p>Activación instantánea para usar el programa sin anuncios, sin checkpoints y sin interrupciones durante 7 días (una semana).</p>
-<ul><li>7 días (1 semana) sin anuncios</li><li>Activación automática después del pago</li><li>Un dispositivo por key</li></ul>
-<button class="button gold" id="polar-checkout" type="button">Comprar Acceso Premium ($2.00 USD)</button>
+<p>Activación permanente para usar el programa sin anuncios, sin checkpoints y sin interrupciones.</p>
+<ul><li>Acceso sin vencimiento</li><li>Activación automática después del pago</li><li>Un dispositivo por key</li></ul>
+<button class="button" id="polar-checkout" type="button">Comprar Acceso Premium ($2.00 USD)</button>
 <p class="note">Pago procesado de forma segura por Polar. La key se activa automáticamente al confirmarse el pago.</p>
 </article></section>
 <section id="result" class="result" hidden><div class="eyebrow">KEY GENERADA</div><h2>Tu acceso está listo.</h2>
 <code id="key"></code><button class="button" id="copy" type="button">Copiar key</button> <span id="copied"></span>
 <p class="note" id="expiry"></p></section>
 </main>
-<footer class="footer"><a class="brand" href="/"><i>TITAN</i>/SLAYER</a><span>Acceso verificado · 2026</span></footer>
+<footer class="footer"><a class="brand" href="/">${LOGO_SVG}<span>TITAN/SLAYER</span></a><span>Acceso verificado · 2026</span></footer>
 </div>
 <script>
 var qs = new URLSearchParams(location.search);
@@ -121,7 +136,30 @@ document.querySelector('#polar-checkout').onclick = async function () {
     button.disabled = false; button.textContent = 'Comprar Acceso Premium ($2.00 USD)';
   }
 };
-</script></body></html>`;
+</script>
+<script>
+(function(){
+  var c=document.getElementById('titan-bg'), ctx=c.getContext('2d'), w, h, particles=[];
+  function resize(){c.width=w=window.innerWidth;c.height=h=window.innerHeight;}
+  window.addEventListener('resize',resize);resize();
+  for(var i=0;i<28;i++){
+    particles.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*3+1,vx:(Math.random()-0.5)*0.3,vy:(Math.random()-0.5)*0.3,opacity:Math.random()*0.4+0.1,color:'#FFFFFF'});
+  }
+  function anim(){
+    ctx.clearRect(0,0,w,h);
+    for(var i=0;i<particles.length;i++){
+      var p=particles[i];
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>w)p.vx*=-1;
+      if(p.y<0||p.y>h)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.color;ctx.globalAlpha=p.opacity;ctx.fill();ctx.globalAlpha=1;
+    }
+    requestAnimationFrame(anim);
+  }
+  anim();
+})();
+</script>
+</body></html>`;
 
 export function storefrontPage() {
   return STOREFRONT_HTML;
@@ -131,17 +169,18 @@ export function adminPage(siteOrigin) {
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TitanFlow · Panel de Licencias</title><style>
 :root{
-  --paper:#f5f5f0;--ink:#0d0a0c;--muted:#68645d;--gold:#b58b43;--line:#e4e1d8;--white:#fff;
-  --ok-bg:#edf7ef;--ok-ink:#1a6330;--warn-bg:#fdf4e7;--warn-ink:#8c5412;--err-bg:#fbeaea;--err-ink:#8f1f1f;
-  --shadow:0 1px 2px rgba(13,10,12,.04),0 8px 24px rgba(13,10,12,.04)
+  --paper:#FFFFFF;--ink:#0A0A0A;--muted:#666666;--line:#DDDDDD;--white:#FFFFFF;
+  --ok-bg:#F2F2F2;--ok-ink:#0A0A0A;--warn-bg:#F2F2F2;--warn-ink:#0A0A0A;--err-bg:#F2F2F2;--err-ink:#0A0A0A;
+  --shadow:0 1px 2px rgba(10,10,10,.04),0 8px 24px rgba(10,10,10,.04)
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
 a{color:inherit;text-decoration:none}
 .shell{max-width:1220px;margin:0 auto;padding:28px 24px 64px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--line)}
-.brand-wrap{display:flex;align-items:center;gap:12px}
-.brand{font-weight:800;letter-spacing:.14em;font-size:15px}.brand i{font-style:normal;color:var(--gold)}
+.brand-wrap{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:15px}
+.brand-mark{display:block}
 .pill-admin{background:var(--ink);color:#fff;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:999px}
 .top-actions{display:flex;align-items:center;gap:10px}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:26px 0 22px;flex-wrap:wrap}
@@ -156,20 +195,20 @@ h1{font-family:Georgia,serif;font-weight:400;font-size:38px;line-height:1.05;mar
 .create-copy strong{display:block;font-size:14px}.create-copy span{color:var(--muted);font-size:13px}
 .create-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 input,select,button{font:inherit;border-radius:8px;transition:background .15s,border-color .15s,opacity .15s}
-select,input[type=search]{background:#faf9f6;border:1px solid var(--line);padding:9px 12px;color:var(--ink);min-height:38px}
-select:focus,input[type=search]:focus{outline:2px solid rgba(181,139,67,.35);border-color:var(--gold);background:var(--white)}
+select,input[type=search]{background:#F7F7F7;border:1px solid var(--line);padding:9px 12px;color:var(--ink);min-height:38px}
+select:focus,input[type=search]:focus{outline:2px solid rgba(10,10,10,.25);border-color:var(--ink);background:var(--white)}
 button,.btn-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;min-height:38px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;font-size:13px;cursor:pointer;border-radius:8px}
 button:hover,.btn-link:hover{opacity:.9}
 button:disabled{opacity:.5;cursor:not-allowed}
 button.ghost,.btn-link.ghost{background:var(--white);color:var(--ink);border-color:var(--line)}
-button.ghost:hover,.btn-link.ghost:hover{background:#faf9f6;border-color:#cbc7bc;opacity:1}
+button.ghost:hover,.btn-link.ghost:hover{background:#F7F7F7;border-color:#B8B8B8;opacity:1}
 button.sm{min-height:30px;padding:5px 10px;font-size:12px;border-radius:6px}
-button.danger{background:var(--white);color:var(--err-ink);border-color:#ebd0d0}
-button.danger:hover{background:var(--err-bg);border-color:#dfb2b2;opacity:1}
-.created{display:none;background:#fffdf3;border:1.5px solid var(--gold);border-radius:12px;padding:18px 20px;margin-bottom:18px}
+button.danger{background:var(--white);color:var(--err-ink);border-color:#D8D8D8}
+button.danger:hover{background:var(--err-bg);border-color:#B8B8B8;opacity:1}
+.created{display:none;background:#F7F7F7;border:1.5px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:18px}
 .created-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.created-eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
-.created code{display:block;font:700 22px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;margin:8px 0 12px;word-break:break-all}
+.created-eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.created code{display:block;font:700 22px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;margin:8px 0 12px;word-break:break-all;color:var(--ink)}
 .created-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .toolbar{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .toolbar-left{display:flex;align-items:center;gap:10px;flex:1;min-width:240px;flex-wrap:wrap}
@@ -177,28 +216,28 @@ button.danger:hover{background:var(--err-bg);border-color:#dfb2b2;opacity:1}
 .count-note{font-size:12px;color:var(--muted)}
 .table-wrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
-th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 16px;background:#faf9f6;border-bottom:1px solid var(--line);white-space:nowrap}
+th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 16px;background:#F7F7F7;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
 tbody tr:last-child td{border-bottom:none}
-tbody tr:hover{background:#fcfbf8}
+tbody tr:hover{background:#F7F7F7}
 .key-cell{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.key-code{font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f5f3ec;border:1px solid var(--line);padding:4px 8px;border-radius:6px;letter-spacing:.04em}
+.key-code{font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#F2F2F2;border:1px solid var(--line);padding:4px 8px;border-radius:6px;letter-spacing:.04em;color:var(--ink)}
 .legacy-label{font-size:12px;color:var(--muted);font-style:italic}
 .hash-sub{display:block;margin-top:4px;font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
-.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
-.badge-active{background:var(--ok-bg);color:var(--ok-ink)}
-.badge-expired{background:var(--warn-bg);color:var(--warn-ink)}
-.badge-revoked{background:var(--err-bg);color:var(--err-ink)}
-.badge-src{background:#f2f0e9;color:var(--ink)}
-.badge-src-polar{background:#f7efe0;color:#7a5618}
-.badge-free{background:#f2f0e9;color:var(--muted)}
-.badge-bound{background:#eef2f7;color:#274469}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:#E8E8E8;color:var(--ink)}
+.badge-active{background:#E8E8E8;color:var(--ink)}
+.badge-expired{background:#E8E8E8;color:var(--ink)}
+.badge-revoked{background:#E8E8E8;color:var(--ink)}
+.badge-src{background:#E8E8E8;color:var(--ink)}
+.badge-src-polar{background:#E8E8E8;color:var(--ink)}
+.badge-free{background:#E8E8E8;color:var(--muted)}
+.badge-bound{background:#E8E8E8;color:#274469}
 .exp-main{font-size:13px;white-space:nowrap}.exp-rel{display:block;font-size:12px;color:var(--muted)}
 .actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .empty{padding:38px 20px;text-align:center;color:var(--muted)}
 .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;box-shadow:0 10px 28px rgba(0,0,0,.18);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s,transform .18s;z-index:50}
 .toast.show{opacity:1;transform:translateY(0)}
-.toast.err{background:var(--err-ink)}
+.toast.err{background:#0A0A0A}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){
   .shell{padding:18px 14px 48px}
@@ -213,7 +252,7 @@ tbody tr:hover{background:#fcfbf8}
 <div class="shell">
   <header class="topbar">
     <div class="brand-wrap">
-      <a class="brand" href="/"><i>TITAN</i>/SLAYER</a>
+      <a class="brand" href="/">${LOGO_SVG}<span>TITAN/SLAYER</span></a>
       <span class="pill-admin">Admin</span>
     </div>
     <div class="top-actions">
@@ -333,7 +372,7 @@ function relTime(d){
   return 'En ' + Math.round(diff / 86400000) + ' días';
 }
 function sourceLabel(s){
-  var map = { polar: 'Polar', lootlabs: 'LootLabs', admin: 'Admin', 'kv-migrated': 'KV previa' };
+  var map = { polar: 'Polar', lootlabs: 'LootLabs', admin: 'Admin', 'kv-migrado': 'KV previa' };
   return map[s] || (s || '—');
 }
 function post(url, body){ return fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }); }
