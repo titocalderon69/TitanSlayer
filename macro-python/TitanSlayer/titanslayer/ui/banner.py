@@ -5,8 +5,6 @@
 
 No roba el foco, deja pasar los clics al juego y (Windows 10 2004+) no aparece en las capturas.
 """
-import ctypes
-import sys
 import tkinter as tk
 
 from . import theme as t
@@ -34,23 +32,25 @@ def banner_text(view):
     state, stop = view["state"], view["stop_key"].upper()
     if state == IDLE:
         return None
+    spawn = (view.get("spawn") or "").strip("¿?")
+    spawn_tag = f" ({spawn})" if spawn else ""
     if view["paused"]:
         clock = mmss(view["elapsed"])
         return f"● EN PAUSA  ·  {clock}  ·  {view['pause_key'].upper()} = Reanudar  ·  {stop} = Detener"
     if view["loading"] and state == PREP:
-        return f"● CARGANDO MAPA · GRABANDO RUTA  ·  {stop} = Cancelar"
+        return f"● CARGANDO MAPA · GRABANDO RUTA{spawn_tag}  ·  {stop} = Cancelar"
     if state == PREP:
-        return f"● {_join('PREPARANDO', view['countdown_text'].upper())}  ·  {stop} = Cancelar"
+        return f"● {_join(f'PREPARANDO{spawn_tag}', view['countdown_text'].upper())}  ·  {stop} = Cancelar"
     clock = mmss(view["elapsed"])
     result, action = view.get("result", ""), view.get("action", "")
     end = "Finalizar" if state == RECORDING else "Detener"
     if view["loading"]:
-        head = _join("CARGANDO MAPA", "GRABANDO RUTA" if state == RECORDING else "")
+        head = _join("CARGANDO MAPA", f"GRABANDO RUTA{spawn_tag}" if state == RECORDING else "")
     elif state == RETRY:
         head = _join(result, (action or "Detectando Retry").upper())
     else:
         if state == RECORDING:
-            base = "GRABANDO RUTA"
+            base = f"GRABANDO RUTA{spawn_tag}"
         elif state == SEARCHING:
             name = (view["spawn"] or "").strip("¿?")
             if view["found"] and name:
@@ -81,6 +81,7 @@ class Banner(tk.Toplevel):
         self.hidden_from_capture = False
         self._ready = False
         self._text = None
+        self._foreground = None
         inner = tk.Frame(self, bg=BG)
         inner.pack(padx=1, pady=1)
         self.label = tk.Label(inner, text="", bg=BG, fg=INK, font=t.mono(11), padx=t.px(18), pady=t.px(7))
@@ -90,11 +91,7 @@ class Banner(tk.Toplevel):
         """Una sola vez, ya visible: sin foco, clics pasan de largo y fuera de las capturas."""
         self.update_idletasks()
         self.hidden_from_capture = t.exclude_from_capture(self)
-        t.no_activate(self)
-        if sys.platform == "win32":
-            user32 = ctypes.windll.user32
-            handle = user32.GetParent(self.winfo_id()) or self.winfo_id()
-            user32.SetWindowLongW(handle, -20, user32.GetWindowLongW(handle, -20) | 0x20)  # WS_EX_TRANSPARENT
+        t.prepare_overlay(self)
         self._ready = True
 
     def refresh(self, text, foreground=None):
@@ -105,15 +102,19 @@ class Banner(tk.Toplevel):
             return
         foreground = foreground or INK
         if text == self._text and foreground == self._foreground:
+            t.keep_overlay_topmost(self)
             return
         self.label.config(text=text, fg=foreground)
         self.update_idletasks()
+        width = self.winfo_reqwidth()
+        x = max(0, (self.winfo_screenwidth() - width) // 2)
+        y = t.px(10)
+        self.geometry(f"+{x}+{y}")
         if self._text is None:
             self.deiconify()
             if not self._ready:
                 self._prepare()
         self._text = text
         self._foreground = foreground
-        width = self.winfo_reqwidth()
-        self.geometry(f"+{max(0, (self.winfo_screenwidth() - width) // 2)}+{t.px(10)}")
+        t.show_overlay(self, x, y)
         self.lift()

@@ -265,14 +265,26 @@ class Engine:
             self._launch(session, self._test_loop, commands)
         return True
 
+    def test_controls(self):
+        with self.lock:
+            session = self._open("diag", PREP)
+            if not session:
+                return False
+            self.spawn_name = "Test Controles"
+            self.countdown = 3
+            self._launch(session, self._test_controls_loop)
+        return True
+
     def record(self):
         with self.lock:
-            if not self.selected_macro():
+            macro = self.selected_macro()
+            if not macro:
                 self.log("Seleccioná o creá un spawn antes de grabar.")
                 return False
             session = self._open("record", PREP)
             if not session:
                 return False
+            self.spawn_name = macro["name"]
             self.countdown = 3
             self._launch(session, self._record_loop, self.config.snapshot())
         return True
@@ -356,11 +368,14 @@ class Engine:
         return refs
 
     def retry_template(self):
-        folder = self.folder("spawns")
-        for filename in sorted(os.listdir(folder)):
-            base, ext = os.path.splitext(filename)
-            if "retry" in base.lower() and ext.lower() in vision.IMG_EXTS:
-                return vision._leer_gris(os.path.join(folder, filename))
+        for name in ("spawns", "indicadores"):
+            folder = self.folder(name)
+            if not os.path.isdir(folder):
+                continue
+            for filename in sorted(os.listdir(folder)):
+                base, ext = os.path.splitext(filename)
+                if "retry" in base.lower() and ext.lower() in vision.IMG_EXTS:
+                    return vision._leer_gris(os.path.join(folder, filename))
         return None
 
     def loading_template(self):
@@ -387,12 +402,65 @@ class Engine:
             return None
         with self.capture_factory() as screen:
             score, margin, best = self.rank(screen.grab(), refs)
-        if score * 100 >= cfg["sensibilidad"] and margin >= vision.SPAWN_MARGEN_AMBIGUO and not self.busy:
+        accepted = cfg["sensibilidad"] <= 0 or (
+            score * 100 >= cfg["sensibilidad"] and margin >= vision.SPAWN_MARGEN_AMBIGUO
+        )
+        if accepted and not self.busy:
             self.emit("select", best["name"])
             return best["name"]
         return None
 
     # ---------- hilos ----------
+    def _test_controls_loop(self, session):
+        wait = lambda seconds: self.wait(session, seconds)
+        self.log("Test Controles / Cámara: enfocá Roblox (inicia en 3 s)…")
+        try:
+            for number in (3, 2, 1):
+                self.countdown = number
+                if session.stop.wait(1.0):
+                    return
+            if not self._set(session, RUNNING, "Test Controles", 100.0):
+                return
+            backend = getattr(self.inputs, "backend", None)
+            if backend is not None and hasattr(backend, "focus_window"):
+                backend.focus_window("Roblox")
+            for label, dx, dy, steps in (
+                ("Cámara → derecha", 120, 0, 6),
+                ("Cámara ← izquierda", -120, 0, 6),
+                ("Cámara ↑ arriba", 0, -70, 5),
+                ("Cámara ↓ abajo", 0, 70, 5),
+            ):
+                if wait(0):
+                    return
+                self.log(f"Test Controles · {label} ({dx:+d}, {dy:+d})")
+                script.move_relative(dx, dy, self.inputs, wait, steps=steps)
+                if wait(0.15):
+                    return
+            for key, duration in (("w", 0.25), ("a", 0.25), ("s", 0.25), ("d", 0.25), ("space", 0.12)):
+                if wait(0):
+                    return
+                self.log(f"Test Controles · Tecla {key.upper()} ({duration:.2f}s)")
+                self.inputs.down("key", key)
+                try:
+                    if wait(duration):
+                        return
+                finally:
+                    self.inputs.up("key", key)
+                if wait(0.10):
+                    return
+            for button, label in (("left", "Clic izquierdo"), ("right", "Clic derecho")):
+                if wait(0):
+                    return
+                self.log(f"Test Controles · {label}")
+                script.click(None, None, button, self.inputs, wait)
+                if wait(0.15):
+                    return
+            if not session.stop.is_set():
+                self.log("Test Controles / Cámara finalizado.")
+        finally:
+            self.inputs.release_all()
+            self._finish(session)
+
     def _test_loop(self, session, commands):
         if not self.wait(session, 1.0):
             script.run(commands, self.inputs, session.stop, lambda s: self.wait(session, s))
@@ -413,7 +481,7 @@ class Engine:
         refs = self.spawn_refs(cfg["macros"]) if multi else []
         retry_tpl = self.retry_template()
         if retry_tpl is None:
-            self.log("Sin imagen retry.png: el botón Retry se busca por color y forma.")
+            self.log("Sin imagen retry.png (F9 → 'Botón Retry'): se busca Retry por color y forma.")
         loading = LoadingDetector(self.loading_template())
         wait = lambda seconds: self.wait(session, seconds)
         chosen = None if multi else cfg["selected"]
@@ -457,24 +525,39 @@ class Engine:
                     continue
 
                 if multi:
-                    score, margin, best = self.rank(frame, refs)
-                    ambiguous = margin < vision.SPAWN_MARGEN_AMBIGUO
-                    self.spawn_found, self.spawn_ambiguous = False, ambiguous
-                    self._set(session, SEARCHING, f"¿{best['name']}?" if ambiguous else best["name"], score * 100)
-                    if score < sensitivity or ambiguous:
+                    if refs:
+                        score, margin, best = self.rank(frame, refs)
+                    else:
+                        score, margin, best = 0.0, 0.0, {"name": cfg["selected"]}
+                    if sensitivity <= 0.0:
+                        chosen = best["name"] if routes.get(best["name"]) else (
+                            cfg["selected"] if routes.get(cfg["selected"]) else next(
+                                (name for name, cmds in routes.items() if cmds), best["name"]
+                            )
+                        )
                         streak = 0
-                        wait(0.2)
-                        continue
-                    streak = streak + 1 if best["name"] == streak_name else 1
-                    streak_name = best["name"]
-                    if streak < (1 if score >= sensitivity + 0.08 and margin >= 0.06 else 2):
-                        wait(0.2)
-                        continue
-                    chosen = streak_name
-                    streak = 0
-                    self.spawn_found = True
-                    self.emit("select", chosen)
-                    self.log(f"Spawn detectado: {chosen}.")
+                        self.spawn_found, self.spawn_ambiguous = True, False
+                        self._set(session, RUNNING, chosen, score * 100)
+                        self.emit("select", chosen)
+                        self.log(f"Spawn aceptado (0% · cualquier spawn): {chosen} ({score * 100:.1f}%).")
+                    else:
+                        ambiguous = margin < vision.SPAWN_MARGEN_AMBIGUO
+                        self.spawn_found, self.spawn_ambiguous = False, ambiguous
+                        self._set(session, SEARCHING, f"¿{best['name']}?" if ambiguous else best["name"], score * 100)
+                        if score < sensitivity or ambiguous:
+                            streak = 0
+                            wait(0.2)
+                            continue
+                        streak = streak + 1 if best["name"] == streak_name else 1
+                        streak_name = best["name"]
+                        if streak < (1 if score >= sensitivity + 0.08 and margin >= 0.06 else 2):
+                            wait(0.2)
+                            continue
+                        chosen = streak_name
+                        streak = 0
+                        self.spawn_found = True
+                        self.emit("select", chosen)
+                        self.log(f"Spawn detectado: {chosen} ({score * 100:.1f}%).")
 
                 commands = routes.get(chosen)
                 if not commands:
@@ -517,6 +600,8 @@ class Engine:
         had_banner = self.stats.run_recorded
         absent = 0
         clicked = False
+        click_attempts = 0
+        offsets = ((0, 0), (4, 0), (-4, 0), (0, 3), (0, -3))
         x, y = button[0], button[1]
         for attempt in range(30):
             if wait(0):
@@ -537,19 +622,24 @@ class Engine:
                 self.log("Retry aceptado; esperando la nueva partida.")
                 wait(max(4.0 if accepted else 2.5, load_wait))
                 return True
-            if not clicked and absent >= 2:
+            if not clicked and absent >= 3:
                 return False
             if found is not None:
                 self.notify("RETRY LOCALIZADO", 1.0)
                 if wait(0.25):
                     return False
-                target = screen.left + x, screen.top + y
+                backend = getattr(self.inputs, "backend", None)
+                if backend is not None and hasattr(backend, "focus_window") and (click_attempts == 0 or attempt % 3 == 0):
+                    backend.focus_window("Roblox")
+                ox, oy = offsets[click_attempts % len(offsets)]
+                target = screen.left + x + ox, screen.top + y + oy
                 self.inputs.move_abs(*target)
-                wait(0.04)
-                self.inputs.move_rel(1, 0)   # Roblox necesita movimiento para registrar el hover
+                wait(0.05)
+                self.inputs.move_rel(2, 0)   # Roblox necesita movimiento para registrar el hover
                 wait(0.03)
                 self.inputs.move_abs(*target)
                 script.click(None, None, "left", self.inputs, wait)
+                click_attempts += 1
                 clicked = True
                 self.notify("Clic en Retry · esperando inicio")
             else:
@@ -597,8 +687,18 @@ class Engine:
                         self.log(f"+1 {vision.CONT_NOMBRES[key]} ({score * 100:.0f} %).")
 
     def _record_loop(self, session, cfg):
-        # F6 graba limpio en el punto seleccionado; su monitor solo detecta LOADING.
+        # F6 evalúa la coincidencia actual como F7 y graba limpio en el spawn seleccionado.
         target = {"name": cfg["selected"]}
+        try:
+            refs = self.spawn_refs(cfg["macros"])
+            if refs:
+                with self.capture_factory() as screen:
+                    frame = screen.grab()
+                score, _margin, best = self.rank(frame, refs)
+                self.match = score * 100.0
+                self.log(f"F6 · Mejor coincidencia: {best['name']} ({self.match:.1f}%) · grabando en '{target['name']}'.")
+        except Exception:
+            LOG.debug("No se pudo calcular coincidencia inicial en F6", exc_info=True)
         self._launch(session, self._record_watch)
         for number in (3, 2, 1):
             self.countdown = number
@@ -623,7 +723,7 @@ class Engine:
 
         unhook = self.hook_keyboard(on_key)
         try:
-            if not self._set(session, RECORDING):
+            if not self._set(session, RECORDING, target["name"], self.match):
                 return
             self.log(f"Grabando '{target['name']}'. Presioná {cfg['hotkeys']['stop'].upper()} para terminar.")
             start = last = backend.cursor()

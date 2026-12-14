@@ -14,7 +14,7 @@ Al iniciar se requiere conexión y una key aceptada por TitanFlow. La verificaci
 Al ejecutar el `.py`, `config.json`, `spawns/`, `contadores/` e `indicadores/` se usan desde la carpeta del proyecto. En el ejecutable PyInstaller, los recursos incluidos se leen desde `_MEIPASS`; al primer inicio se copian la configuración y las carpetas de datos a `%LOCALAPPDATA%\TitanSlayer`, que es la ubicación escribible. `assets/` (incluido el icono) se carga desde los recursos empaquetados. Si ya tenías datos junto al `.exe`, se priorizan al inicializar la carpeta de usuario.
 
 ## Atajos y detección
-- **F6** graba una ruta nueva para el spawn seleccionado. No busca ni compara spawns durante la grabación. El monitor de F6 solo detecta la pantalla de carga para mostrar **CARGANDO MAPA**; **F8** finaliza la grabación.
+- **F6** registra en el log la mejor coincidencia de spawn (%) y graba una ruta nueva para el spawn seleccionado. El monitor de F6 solo detecta la pantalla de carga para mostrar **CARGANDO MAPA**; **F8** finaliza la grabación.
 - **F7** ejecuta el macro y, en modo multi-spawn, busca el spawn, muestra el nombre/porcentaje y controla Retry. El banner muestra **DETECTANDO RETRY** y luego **RETRY LOCALIZADO** cuando corresponde.
 - `indicadores/loading_outskirts.png` permite reconocer `LOADING` en la franja inferior central y mostrar **CARGANDO MAPA** durante F6/F7.
 

@@ -312,8 +312,14 @@ class App:
             label(parent, text, 11, "bold", t.GOLD).pack(anchor="w", padx=t.px(10), pady=(t.px(8), t.px(3)))
 
         section(left, "DETECCIÓN")
+        label(left, "Sensibilidad de spawn", 11).pack(anchor="w", padx=t.px(10))
+        Slider(
+            left, 0, 95, cfg["sensibilidad"], " %",
+            lambda v: self.set_option("sensibilidad", v),
+            step=1, width=145, text_width=24,
+            formatter=lambda v: "0 % (Cualquier spawn)" if v <= 0 else f"{v:g} %",
+        ).pack(anchor="w", padx=t.px(8))
         for text, key, low, high, step, suffix in (
-                ("Sensibilidad de spawn", "sensibilidad", 50, 95, 1, " %"),
                 ("Precisión de contadores", "umbral_contador", 70, 98, 1, " %"),
                 ("Espera tras Retry", "espera_carga", 0, 30, 0.5, " s")):
             label(left, text, 11).pack(anchor="w", padx=t.px(10))
@@ -330,6 +336,9 @@ class App:
             self.option_vars[key] = variable
             checkbox(left, text, variable, lambda k=key: self.set_option(k, self.option_vars[k].get())).pack(
                 fill="x", padx=t.px(8))
+        section(left, "DIAGNÓSTICO")
+        self.test_controls_button = Button(left, "Test Controles / Cámara", self.test_controls, size=11)
+        self.test_controls_button.pack(anchor="w", padx=t.px(10), pady=(0, t.px(6)))
 
         section(right, "ATAJOS GLOBALES")
         grid = tk.Frame(right, bg=t.CARD)
@@ -425,6 +434,7 @@ class App:
                               f"{show['window']}: ocultar")
         if failed:
             self.status(f"No se pudieron registrar: {', '.join(failed)}. Probá abrir como administrador.", t.RED)
+        return failed
 
     # ================= acciones =================
     def action(self, name, from_ui=False):
@@ -459,6 +469,11 @@ class App:
     def test_route(self):
         self.commit_editor()
         if self.engine.test_route():
+            self._give_focus_to_game()
+        self.render()
+
+    def test_controls(self):
+        if self.engine.test_controls():
             self._give_focus_to_game()
         self.render()
 
@@ -845,9 +860,10 @@ class App:
         self.revalidating = False
         self._last_revalidation = 0
         self.license_window = None
-        self.apply_hotkeys()
+        failed = self.apply_hotkeys()
         self.root.deiconify()
-        self.status("Licencia verificada.", t.GREEN)
+        if not failed:
+            self.status("Licencia verificada.", t.GREEN)
         self.render()
 
     def change_key(self):
@@ -959,12 +975,15 @@ class App:
         state, paused = self.engine.state, self.engine.paused
         text, color = ("En pausa", t.AMBER) if paused else STATES[state]
         session = self.engine.session
+        is_diag = bool(session and session.kind == "diag")
         if state == PREP:
-            text = f"Grabación en {self.engine.countdown}…"
+            text = f"{'Test' if is_diag else 'Grabación'} en {self.engine.countdown}…"
         if session and session.loading.is_set() and state in ACTIVE + (PREP, RECORDING) and not paused:
             text, color = "Cargando mapa", t.GOLD
         keys = self.config.data["hotkeys"]
         detail = self.engine.spawn_name.strip("¿?") if state != IDLE else ""
+        if state in (PREP, RECORDING) and detail and not is_diag and self.engine.match > 0:
+            detail = f"{detail} · {self.engine.match:.1f}%"
         if state == "scan" and not paused:
             score = self.engine.match
             if self.engine.spawn_ambiguous and detail:
@@ -991,6 +1010,8 @@ class App:
         self.controls["stop"].enable(state != IDLE)
         for button in self.edit_buttons[:4]:
             button.enable(state == IDLE)
+        if hasattr(self, "test_controls_button"):
+            self.test_controls_button.enable(state == IDLE)
         editor_state = "normal" if state == IDLE else "disabled"
         if str(self.name_entry["state"]) != editor_state:
             self.name_entry.config(state=editor_state)
@@ -1024,7 +1045,7 @@ class App:
             "loading": bool(session and session.loading.is_set() and state in ACTIVE + (PREP, RECORDING)),
             "result": result_notice, "action": action_notice,
             "elapsed": time.monotonic() - session.started if session else 0,
-            "countdown_text": f"grabación en {self.engine.countdown}…",
+            "countdown_text": f"{'test' if is_diag else 'grabación'} en {self.engine.countdown}…",
             "stop_key": keys["stop"], "pause_key": keys["pause"]}), retry_color)
 
     def close(self):

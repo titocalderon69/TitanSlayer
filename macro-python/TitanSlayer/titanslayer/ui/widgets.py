@@ -80,15 +80,18 @@ def popup(master, text, x, y):
 
 
 class Slider(tk.Frame):
-    def __init__(self, parent, low, high, value, suffix, on_change, step=1, width=130):
+    def __init__(self, parent, low, high, value, suffix, on_change, step=1, width=130,
+                 formatter=None, text_width=6):
         super().__init__(parent, bg=parent["bg"])
         self.low, self.high, self.step, self.suffix, self.on_change = low, high, step, suffix, on_change
+        self.formatter = formatter
         self.width = t.px(width)
         self.canvas = tk.Canvas(self, width=self.width, height=t.px(18), bg=parent["bg"],
                                 highlightthickness=0, cursor="hand2")
         self.canvas.pack(side="left")
-        self.text = label(self, size=11, weight="bold", width=6, anchor="e")
-        self.text.pack(side="left")
+        self.text = label(self, size=11, weight="bold", width=text_width,
+                          anchor="w" if formatter else "e")
+        self.text.pack(side="left", padx=(t.px(4), 0) if formatter else 0)
         self.value = value
         self.canvas.bind("<Button-1>", self._drag)
         self.canvas.bind("<B1-Motion>", self._drag)
@@ -109,7 +112,8 @@ class Slider(tk.Frame):
         self.canvas.create_line(pad, y, self.width - pad, y, fill=t.BORDER, width=t.px(3), capstyle="round")
         self.canvas.create_line(pad, y, x, y, fill=t.GOLD, width=t.px(3), capstyle="round")
         self.canvas.create_oval(x - r, y - r, x + r, y + r, fill=t.GOLD_LIGHT, outline=t.BG)
-        self.text.config(text=f"{self.value:g}{self.suffix}")
+        text = self.formatter(self.value) if self.formatter else f"{self.value:g}{self.suffix}"
+        self.text.config(text=text)
 
 
 def checkbox(parent, text, variable, command):
