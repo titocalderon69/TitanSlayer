@@ -60,7 +60,7 @@ def sanitize(raw):
         "selected": str(raw.get("selected") or ""),
         "modo_multi": bool(raw.get("modo_multi", True)),
         "espera_carga": _number(raw.get("espera_carga"), 5.0, 0.0, 30.0),
-        "sensibilidad": _number(raw.get("sensibilidad"), 55, 50, 95, int),
+        "sensibilidad": _number(raw.get("sensibilidad"), 55, 0, 95, int),
         "auto_contadores": bool(raw.get("auto_contadores", True)),
         "umbral_contador": _number(raw.get("umbral_contador"), 85, 70, 98, int),
         "mission_result": normalizar_config_resultado(raw.get("mission_result")),

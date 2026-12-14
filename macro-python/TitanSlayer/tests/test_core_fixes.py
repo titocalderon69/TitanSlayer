@@ -22,8 +22,8 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 import key_validator
-from titanslayer import services, vision
-from titanslayer.config import Config
+from titanslayer import inputs as ts_inputs, services, vision
+from titanslayer.config import Config, sanitize
 from titanslayer.engine import Engine, LoadingDetector, PREP, RECORDING, Session
 from titanslayer.stats import Stats
 from titanslayer.ui import theme
@@ -51,6 +51,12 @@ class FakeScreen:
 
     def __init__(self, frames):
         self._frames = iter(frames)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
 
     def grab(self):
         return next(self._frames)
@@ -308,6 +314,121 @@ class MacroEngineAndVisionTests(unittest.TestCase):
         })
         self.assertIn("GRABANDO RUTA", empty_rec)
         self.assertNotIn("()", empty_rec)
+
+    def test_record_loop_logs_best_spawn_match_even_below_threshold(self):
+        self.cfg.data["macros"] = [
+            {"name": "spawn_01", "image": "", "actions": ""},
+            {"name": "spawn_02", "image": "", "actions": ""},
+        ]
+        self.cfg.data["selected"] = "spawn_01"
+        self.cfg.data["sensibilidad"] = 90
+        session = Session("record")
+        session.stop.wait = mock.MagicMock(return_value=True)
+        self.engine.session = session
+        self.engine.state = PREP
+        self.engine.capture_factory = lambda: FakeScreen([np.zeros((10, 10, 3), dtype=np.uint8)])
+
+        with mock.patch.object(self.engine, "spawn_refs", return_value=[{"name": "spawn_02"}]), \
+             mock.patch.object(self.engine, "rank", return_value=(0.34, 0.01, {"name": "spawn_02"})), \
+             mock.patch.object(self.engine, "hook_keyboard", return_value=lambda: None), \
+             mock.patch.object(self.engine, "_launch"):
+            self.engine._record_loop(session, self.cfg.snapshot())
+
+        self.assertAlmostEqual(self.engine.match, 34.0, places=1)
+        logs = []
+        while not self.engine.events.empty():
+            kind, payload = self.engine.events.get_nowait()
+            if kind == "log":
+                logs.append(payload)
+        self.assertTrue(any("spawn_02" in msg and "34.0%" in msg for msg in logs), logs)
+
+    def test_retry_tolerates_two_flicker_frames_and_focuses_window(self):
+        backend = mock.MagicMock()
+        backend.focus_window.return_value = True
+        self.inputs.backend = backend
+        self.stats.begin_run()
+        self.stats.record_result("win")
+        session = Session("macro")
+        screen = FakeScreen([np.zeros((10, 10, 3), dtype=np.uint8)] * 6)
+        detections = iter([None, None, (100, 100, 0.9), None, None])
+        starts = iter([False, False, False, False, True])
+
+        with mock.patch.object(self.engine, "wait", return_value=False), \
+             mock.patch("titanslayer.vision.detectar_boton_retry", side_effect=lambda *_: next(detections)), \
+             mock.patch("titanslayer.vision.detectar_starting_verde", side_effect=lambda *_: next(starts)):
+            ok = self.engine._retry(session, screen, None, (100, 100, 0.9), 0.0)
+
+        self.assertTrue(ok)
+        self.assertEqual(self.inputs.clicks, 1)
+        backend.focus_window.assert_called_with("Roblox")
+
+    def test_controls_diagnostic_runs_camera_wasd_clicks_and_logs(self):
+        backend = ts_inputs.NullBackend()
+        inputs = ts_inputs.InputController(backend)
+        eng = Engine(self.cfg, self.stats, inputs, self.tmpdir.name)
+        session = Session("diag")
+        session.stop.wait = mock.MagicMock(return_value=False)
+        eng.session = session
+        eng.state = PREP
+
+        with mock.patch.object(eng, "wait", return_value=False):
+            eng._test_controls_loop(session)
+
+        rel_calls = [c for c in backend.calls if c[0] == "rel"]
+        self.assertTrue(any(dx > 0 and dy == 0 for _, dx, dy in rel_calls), rel_calls)
+        self.assertTrue(any(dx < 0 and dy == 0 for _, dx, dy in rel_calls), rel_calls)
+        self.assertTrue(any(dx == 0 and dy < 0 for _, dx, dy in rel_calls), rel_calls)
+        self.assertTrue(any(dx == 0 and dy > 0 for _, dx, dy in rel_calls), rel_calls)
+        for key in ("w", "a", "s", "d", "space"):
+            self.assertIn(("key", key, True), backend.calls)
+            self.assertIn(("key", key, False), backend.calls)
+        for btn in ("left", "right"):
+            self.assertIn(("button", btn, True), backend.calls)
+            self.assertIn(("button", btn, False), backend.calls)
+        self.assertEqual(inputs.held, ())
+
+        logs = []
+        while not eng.events.empty():
+            kind, payload = eng.events.get_nowait()
+            if kind == "log":
+                logs.append(payload)
+        self.assertTrue(any("Test Controles" in msg for msg in logs), logs)
+
+    def test_zero_sensitivity_config_and_any_spawn_acceptance(self):
+        self.assertEqual(sanitize({"sensibilidad": 0})["sensibilidad"], 0)
+        self.cfg.data["sensibilidad"] = 0
+        self.cfg.data["modo_multi"] = True
+        self.cfg.data["macros"] = [
+            {"name": "spawn_empty", "image": "", "actions": ""},
+            {"name": "punto_01", "image": "", "actions": "press space"},
+        ]
+        self.cfg.data["selected"] = "punto_01"
+
+        session = Session("macro")
+        self.engine.session = session
+        self.engine.state = "scan"
+        self.engine.capture_factory = lambda: FakeScreen([np.zeros((10, 10, 3), dtype=np.uint8)] * 3)
+        executed = []
+
+        def fake_run(commands, *_args):
+            executed.append(commands)
+
+        def stop_round(*_args):
+            session.stop.set()
+
+        with mock.patch.object(self.engine, "spawn_refs", return_value=[{"name": "spawn_empty"}, {"name": "punto_01"}]), \
+             mock.patch.object(self.engine, "retry_template", return_value=None), \
+             mock.patch.object(self.engine, "loading_template", return_value=None), \
+             mock.patch.object(self.engine, "rank", return_value=(0.12, 0.0, {"name": "spawn_empty"})), \
+             mock.patch.object(self.engine, "wait", side_effect=lambda _s, _sec: session.stop.is_set()), \
+             mock.patch.object(self.engine, "_wait_round_end", side_effect=stop_round), \
+             mock.patch("titanslayer.vision.detectar_boton_retry", return_value=None), \
+             mock.patch("titanslayer.script.run", side_effect=fake_run):
+            self.engine._macro_loop(session, self.cfg.snapshot())
+
+        self.assertEqual(len(executed), 1)
+        self.assertEqual(executed[0], [("press", ["space"])])
+        self.assertEqual(self.engine.spawn_name, "punto_01")
 
 
 class HotkeysAndWin32OverlayTests(unittest.TestCase):
