@@ -1,0 +1,40 @@
+- generic [active] [ref=f6e1]:
+  - generic [ref=f6e5]:
+    - generic [ref=f6e6]:
+      - generic [ref=f6e7]: Loot Labs
+      - button "Sign up" [ref=f6e13] [cursor=pointer]
+    - generic [ref=f6e16]:
+      - generic [ref=f6e17]:
+        - generic [ref=f6e18]: Welcome back.
+        - generic [ref=f6e19]: Log in for Lootlabs
+      - generic [ref=f6e20]:
+        - generic [ref=f6e21]:
+          - generic [ref=f6e22]: Email
+          - textbox "Enter your email address" [ref=f6e26]
+        - generic [ref=f6e27]:
+          - generic [ref=f6e28]:
+            - generic [ref=f6e29]: Password
+            - link "Forgot Password" [ref=f6e31] [cursor=pointer]:
+              - /url: forgot-password
+          - generic [ref=f6e32]:
+            - textbox "Enter your password" [ref=f6e35]
+            - generic [ref=f6e36] [cursor=pointer]
+      - generic [ref=f6e43]:
+        - button "Log In" [ref=f6e45] [cursor=pointer]
+        - generic [ref=f6e46]: OR
+        - iframe [ref=f6e52]:
+          - /baseURI: https://accounts.google.com/gsi/button?theme=outline&size=large&type=standard&text=signin_with&shape=rectangular&width=100%25&is_fedcm_supported=true&ux_mode=popup&fedcm_button=false&client_id=877607518612-1tivufpfrcv3fn1gtd804qn4dcgltoel.apps.googleusercontent.com&iframe_id=gsi_453719_192933&cas=KJGxzhxhrfvzr%2FvTvdsROI3jRg0wlRf%2B3%2Bwn5zh2lkY&hl=en
+          - button "Sign in as Spotifyjejeje, spotifyjejeje34@gmail.com. Opens in new tab" [ref=f7e3] [cursor=pointer]:
+            - generic [ref=f7e5]:
+              - img "Spotifyjejeje's profile image" [ref=f7e6]
+              - generic [ref=f7e7]:
+                - generic [ref=f7e8]: Sign in as Spotifyjejeje
+                - generic [ref=f7e9]: spotifyjejeje34@gmail.com
+        - generic [ref=f6e53]:
+          - text: By logging in, you agree to our
+          - link "Terms of use" [ref=f6e54] [cursor=pointer]:
+            - /url: https://lootlabs.gg/terms-of-use
+          - text: and to receive LootLabs emails & updates and acknowledge that you read our
+          - link "Privacy Policy" [ref=f6e55] [cursor=pointer]:
+            - /url: https://lootlabs.gg/privacy-policy
+  - button "Chat abierto" [ref=f6e59] [cursor=pointer]

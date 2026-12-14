@@ -226,3 +226,24 @@ def exclude_from_capture(window):
         return bool(user32.SetWindowDisplayAffinity(_top_hwnd(window, user32), 0x11))
     except (AttributeError, OSError, tk.TclError):
         return False
+
+
+def draw_shield_logo(canvas, cx, cy, size):
+    """Dibuja el escudo con Y cruzada (blanco y negro) sobre un canvas tkinter."""
+    s = size / 26.0
+    shield = (
+        cx - 6 * s, cy - 10 * s,
+        cx - 6 * s, cy - 2 * s,
+        cx - 10 * s, cy + 2 * s,
+        cx - 10 * s, cy + 8 * s,
+        cx, cy + 12 * s,
+        cx + 10 * s, cy + 8 * s,
+        cx + 10 * s, cy + 2 * s,
+        cx + 6 * s, cy - 2 * s,
+        cx + 6 * s, cy - 10 * s,
+        cx, cy - 6 * s,
+    )
+    canvas.create_polygon(shield, outline=TEXT, width=2, fill="")
+    canvas.create_line(cx - 5 * s, cy - 4 * s, cx, cy + 4 * s, fill=TEXT, width=2, capstyle=tk.ROUND, joinstyle=tk.ROUND)
+    canvas.create_line(cx + 5 * s, cy - 4 * s, cx, cy + 4 * s, fill=TEXT, width=2, capstyle=tk.ROUND, joinstyle=tk.ROUND)
+    canvas.create_line(cx, cy + 4 * s, cx, cy + 10 * s, fill=TEXT, width=2, capstyle=tk.ROUND)

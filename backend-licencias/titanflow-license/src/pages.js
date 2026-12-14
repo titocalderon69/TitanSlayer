@@ -4,10 +4,9 @@
 
 const LOGO_SVG = `
 <svg class="brand-mark" width="34" height="34" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="TitanSlayer">
-  <path d="M13 1.5 C8.5 1.5 5 4 5 8 L5 21 C5 24 9 24 9 22 L13 24 L17 22 C21 24 25 24 25 21 L25 8 C25 4 22.5 1.5 13 1.5 Z" stroke="#FFFFFF" stroke-width="1.6"/>
-  <path d="M6.5 9.5 L19.5 16.5 M19.5 9.5 L6.5 16.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
-  <circle cx="6.5" cy="9.5" r="0.9" fill="#FFFFFF"/>
-  <circle cx="19.5" cy="16.5" r="0.9" fill="#FFFFFF"/>
+  <path d="M13 1 C8 1 5 4 5 7 L5 21 C5 24 13 24 13 26 C13 24 21 24 21 21 L21 7 C21 4 18 1 13 1 Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M8 7 L13 13 L18 7" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13 13 L13 21" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
 </svg>
 `;
 
@@ -22,33 +21,33 @@ a{color:inherit;text-decoration:none}
 #titan-bg{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:-1;opacity:0.35}
 .shell{max-width:1160px;margin:auto;padding:0 28px;position:relative;z-index:1}
 .nav{height:84px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:14px;font-weight:800;letter-spacing:.14em;font-size:20px}
+.brand{display:flex;align-items:center;gap:16px;font-weight:800;letter-spacing:.14em;font-size:22px}
 .brand-mark{display:block}
-.links{display:flex;gap:32px;color:var(--muted);font-size:15px}.links a:hover{color:var(--ink)}
+.links{display:flex;gap:36px;color:var(--muted);font-size:17px}.links a:hover{color:var(--ink)}
 .hero{padding:82px 0 46px;max-width:790px;position:relative;z-index:1}
-.eyebrow{font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
+.eyebrow{font-size:15px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
 h1,h2,h3{font-family:Georgia,serif;font-weight:400;line-height:1.04}
 h1{font-size:clamp(54px,8vw,94px);margin:20px 0 18px;letter-spacing:-.04em}h1 em,h2 em{font-style:italic;color:var(--ink)}
 .lede{color:var(--muted);font-size:17px;max-width:650px}
 .plans{display:grid;grid-template-columns:1fr 1.08fr;gap:18px;margin:24px 0 28px;position:relative;z-index:1}
-.plan{background:#111111;border:1px solid var(--line);padding:30px;min-height:360px;display:flex;flex-direction:column;position:relative;z-index:1}
-.plan.premium{border:2px solid var(--white);position:relative}
-.badge{position:absolute;right:20px;top:20px;background:var(--white);color:var(--ink);padding:6px 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;z-index:2}
+.plan{background:#0A0A0A;border:1px solid var(--border);padding:30px;min-height:360px;display:flex;flex-direction:column;position:relative;z-index:1}
+.plan.premium{border:2px solid var(--border);position:relative}
+.badge{position:absolute;right:20px;top:20px;background:transparent;color:var(--ink);padding:8px 12px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--border);z-index:2}
 .plan h2{font-size:39px;margin:14px 0 8px}
 .price{font:30px Georgia,serif;margin:6px 0 14px}.price small{font:14px system-ui;color:var(--muted)}
 .plan p,.plan li{color:var(--muted)}.plan ul{padding-left:20px;margin:12px 0 24px}
-.button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--white);background:var(--ink);color:var(--white);padding:13px 18px;font-weight:800;cursor:pointer;min-height:48px;font:inherit;z-index:2}
-.button.light{background:transparent;color:var(--white);border:1px solid var(--line)}
-.button.light:hover{background:var(--white);border-color:var(--white);color:var(--ink)}
-.button:hover{opacity:.92}
+.button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);background:transparent;color:var(--ink);padding:13px 18px;font-weight:800;cursor:pointer;min-height:48px;font:inherit;z-index:2}
+.button.light{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.button.light:hover{background:var(--line);border-color:var(--ink);color:var(--ink)}
+.button:hover{background:var(--line);border-color:var(--ink);color:var(--ink)}
 .plan .button{margin-top:auto;z-index:2}
-.note{color:var(--muted);font-size:14px;margin:13px 0 0;z-index:2;position:relative}
+.note{color:var(--muted);font-size:16px;margin:13px 0 0;z-index:2;position:relative}
 .done{align-self:flex-start;margin-top:10px;font-size:13px;color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px;z-index:2}
 .result{background:#111111;border:2px solid var(--border);padding:25px;margin:26px 0 100px;position:relative;z-index:1}
 .result code{display:block;font:700 25px ui-monospace,monospace;letter-spacing:1px;word-break:break-all;margin:12px 0 18px;color:var(--ink)}
 .result .button{min-height:42px;padding:9px 14px}
 .error{border-left:3px solid var(--white);padding:12px 15px;background:#1a1a1a;margin:15px 0;color:var(--muted);position:relative;z-index:1}
-.footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;position:relative;z-index:1}
+.footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:16px;display:flex;justify-content:space-between;position:relative;z-index:1}
 @media(max-width:760px){.shell{padding:0 18px}.links{gap:12px}.plans{grid-template-columns:1fr}.hero{padding-top:58px}h1{font-size:62px}.footer{display:block}.footer span{display:block;margin-top:8px}}
 </style></head>
 <body>

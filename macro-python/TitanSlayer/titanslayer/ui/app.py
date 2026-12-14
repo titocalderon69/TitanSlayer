@@ -99,18 +99,12 @@ class App:
         side = tk.Frame(self.root, bg=t.SIDEBAR, width=t.px(176))
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
-        # El logotipo se ajusta al ancho medido: nunca se corta.
+        # El logotipo es el escudo con Y cruzada (blanco y negro), nunca se corta.
         logo = tk.Canvas(side, width=t.px(176), height=t.px(52), bg=t.SIDEBAR, highlightthickness=0)
         logo.pack()
-        size = 22
-        while True:
-            item = logo.create_text(t.px(88), t.px(22), text="TITANSLAYER", fill=t.GOLD, font=t.font(size, "bold"))
-            x0, _, x1, _ = logo.bbox(item)
-            if x1 - x0 <= t.px(156) or size <= 10:
-                break
-            logo.delete(item)
-            size -= 1
-        logo.create_text(t.px(88), t.px(42), text="AOT REVOLUTION", fill=t.MUTED, font=t.font(10, "bold"))
+        t.draw_shield_logo(logo, t.px(88), t.px(26), t.px(34))
+        logo.create_text(t.px(88), t.px(44), text="TITANSLAYER", fill=t.TEXT, font=t.font(11, "bold"))
+        logo.create_text(t.px(88), t.px(50), text="AOT REVOLUTION", fill=t.MUTED, font=t.font(9, "bold"))
         self.nav = {}
         for name, text in (("dashboard", "Panel Principal"), ("macro", "Spawns y Macro"),
                            ("settings", "Configuración")):
@@ -1058,3 +1052,6 @@ class App:
             self.config.save()
         finally:
             self.root.destroy()
+
+
+

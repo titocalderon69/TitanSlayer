@@ -1,0 +1,36 @@
+- generic [ref=f3e1]:
+  - generic [ref=f3e5]:
+    - generic [ref=f3e6]:
+      - generic [ref=f3e7]: Loot Labs
+      - button "Sign up" [ref=f3e13] [cursor=pointer]
+    - generic [ref=f3e16]:
+      - generic [ref=f3e17]:
+        - generic [ref=f3e18]: Welcome back.
+        - generic [ref=f3e19]: Log in for Lootlabs
+      - generic [ref=f3e20]:
+        - generic [ref=f3e21]:
+          - generic [ref=f3e22]: Email
+          - textbox "Enter your email address" [active] [ref=f3e26]
+        - generic [ref=f3e27]:
+          - generic [ref=f3e28]:
+            - generic [ref=f3e29]: Password
+            - link "Forgot Password" [ref=f3e31] [cursor=pointer]:
+              - /url: forgot-password
+          - generic [ref=f3e32]:
+            - textbox "Enter your password" [ref=f3e35]
+            - generic [ref=f3e36] [cursor=pointer]
+      - generic [ref=f3e43]:
+        - button "Log In" [ref=f3e45] [cursor=pointer]
+        - generic [ref=f3e46]: OR
+        - iframe [ref=f3e67]:
+          - /baseURI: https://accounts.google.com/gsi/button?theme=outline&size=large&type=standard&text=signin_with&shape=rectangular&width=100%25&is_fedcm_supported=true&ux_mode=popup&fedcm_button=false&client_id=877607518612-1tivufpfrcv3fn1gtd804qn4dcgltoel.apps.googleusercontent.com&iframe_id=gsi_389848_964876&cas=fuGD4WRPZrDu97%2BWrFE8TrWtY1Kb44fQa91isCHCCXM&hl=en
+          - button "Sign in with Google. Opens in new tab" [ref=f4e3] [cursor=pointer]:
+            - generic [ref=f4e5]: Sign in with Google
+        - generic [ref=f3e61]:
+          - text: By logging in, you agree to our
+          - link "Terms of use" [ref=f3e62] [cursor=pointer]:
+            - /url: https://lootlabs.gg/terms-of-use
+          - text: and to receive LootLabs emails & updates and acknowledge that you read our
+          - link "Privacy Policy" [ref=f3e63] [cursor=pointer]:
+            - /url: https://lootlabs.gg/privacy-policy
+  - button "Chat abierto" [ref=f3e68] [cursor=pointer]
