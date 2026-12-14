@@ -267,12 +267,14 @@ class Engine:
 
     def record(self):
         with self.lock:
-            if not self.selected_macro():
+            macro = self.selected_macro()
+            if not macro:
                 self.log("Seleccioná o creá un spawn antes de grabar.")
                 return False
             session = self._open("record", PREP)
             if not session:
                 return False
+            self.spawn_name = macro["name"]
             self.countdown = 3
             self._launch(session, self._record_loop, self.config.snapshot())
         return True
@@ -356,11 +358,14 @@ class Engine:
         return refs
 
     def retry_template(self):
-        folder = self.folder("spawns")
-        for filename in sorted(os.listdir(folder)):
-            base, ext = os.path.splitext(filename)
-            if "retry" in base.lower() and ext.lower() in vision.IMG_EXTS:
-                return vision._leer_gris(os.path.join(folder, filename))
+        for name in ("spawns", "indicadores"):
+            folder = self.folder(name)
+            if not os.path.isdir(folder):
+                continue
+            for filename in sorted(os.listdir(folder)):
+                base, ext = os.path.splitext(filename)
+                if "retry" in base.lower() and ext.lower() in vision.IMG_EXTS:
+                    return vision._leer_gris(os.path.join(folder, filename))
         return None
 
     def loading_template(self):
@@ -413,7 +418,7 @@ class Engine:
         refs = self.spawn_refs(cfg["macros"]) if multi else []
         retry_tpl = self.retry_template()
         if retry_tpl is None:
-            self.log("Sin imagen retry.png: el botón Retry se busca por color y forma.")
+            self.log("Sin imagen retry.png (F9 → 'Botón Retry'): se busca Retry por color y forma.")
         loading = LoadingDetector(self.loading_template())
         wait = lambda seconds: self.wait(session, seconds)
         chosen = None if multi else cfg["selected"]
@@ -623,7 +628,7 @@ class Engine:
 
         unhook = self.hook_keyboard(on_key)
         try:
-            if not self._set(session, RECORDING):
+            if not self._set(session, RECORDING, target["name"]):
                 return
             self.log(f"Grabando '{target['name']}'. Presioná {cfg['hotkeys']['stop'].upper()} para terminar.")
             start = last = backend.cursor()

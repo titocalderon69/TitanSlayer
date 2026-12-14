@@ -425,6 +425,7 @@ class App:
                               f"{show['window']}: ocultar")
         if failed:
             self.status(f"No se pudieron registrar: {', '.join(failed)}. Probá abrir como administrador.", t.RED)
+        return failed
 
     # ================= acciones =================
     def action(self, name, from_ui=False):
@@ -845,9 +846,10 @@ class App:
         self.revalidating = False
         self._last_revalidation = 0
         self.license_window = None
-        self.apply_hotkeys()
+        failed = self.apply_hotkeys()
         self.root.deiconify()
-        self.status("Licencia verificada.", t.GREEN)
+        if not failed:
+            self.status("Licencia verificada.", t.GREEN)
         self.render()
 
     def change_key(self):

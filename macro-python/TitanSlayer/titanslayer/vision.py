@@ -528,81 +528,123 @@ def detectar_carga_mapa(bgr, loading_tpl):
         return False, 0.0
 
 
+def _buscar_plantilla_retry(roi, tpl, x1, y1, scales, threshold):
+    th, tw = tpl.shape[:2]
+    mejor_mx = -1.0
+    mejor_box = None
+    for escala in scales:
+        nw = int(round(tw * escala))
+        nh = int(round(th * escala))
+        if nw < 12 or nh < 8 or nh > roi.shape[0] or nw > roi.shape[1]:
+            continue
+        tpl_s = tpl if escala == 1.0 else cv2.resize(
+            tpl, (nw, nh),
+            interpolation=cv2.INTER_AREA if escala < 1.0 else cv2.INTER_LINEAR,
+        )
+        res = np.nan_to_num(cv2.matchTemplate(roi, tpl_s, cv2.TM_CCOEFF_NORMED), nan=0.0, posinf=0.0, neginf=0.0)
+        _, mx, _, loc = cv2.minMaxLoc(res)
+        if mx > mejor_mx:
+            mejor_mx = float(mx)
+            mejor_box = (loc[0], loc[1], nw, nh)
+    if mejor_box is not None and mejor_mx >= threshold:
+        bx, by, bw, bh = mejor_box
+        return x1 + bx + bw // 2, y1 + by + bh // 2, mejor_mx
+    return None
+
+
+def _extraer_candidatos_retry(mask, width, height):
+    contornos, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    botones = []
+    for cnt in contornos:
+        bx, by, bw, bh = cv2.boundingRect(cnt)
+        if bw < width * 0.045 or bw > width * 0.24:
+            continue
+        if bh < height * 0.018 or bh > height * 0.10:
+            continue
+        aspecto = bw / float(max(1, bh))
+        if 1.8 <= aspecto <= 7.0:
+            botones.append((bx, by, bw, bh))
+    return botones
+
+
 def detectar_boton_retry(bgr, retry_tpl=None):
     """
     Detecta la pantalla 'MISSION FAILED' y devuelve (cx, cy, confianza) del botón RETRY (0/1).
-    Prioriza la plantilla retry.png de spawns/ (con tolerancia multi-escala) y usa color/geometría como respaldo.
+    Prioriza la plantilla retry.png de spawns/ o indicadores/ (gris + bordes Canny multi-escala)
+    y usa color/geometría por filas como respaldo.
     """
-    if bgr is None or bgr.size == 0:
+    if bgr is None or bgr.size == 0 or bgr.ndim < 2:
         return None
     H, W = bgr.shape[:2]
     if retry_tpl is not None and retry_tpl.size > 0:
-        gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-        # RETRY aparece en la zona central/inferior; limitar el match evita falsos positivos
-        # en textos y botones del HUD durante la partida.
-        x1, x2 = int(W * 0.20), int(W * 0.80)
-        y1, y2 = int(H * 0.50), int(H * 0.94)
+        gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY) if bgr.ndim == 3 else bgr
+        tpl_gray = cv2.cvtColor(retry_tpl, cv2.COLOR_BGR2GRAY) if retry_tpl.ndim == 3 else retry_tpl
+        x1, x2 = int(W * 0.12), int(W * 0.88)
+        y1, y2 = int(H * 0.42), int(H * 0.96)
         roi = gray[y1:y2, x1:x2]
-        th, tw = retry_tpl.shape[:2]
-        mejor_mx = -1.0
-        mejor_box = None
-        for escala in (0.65, 0.75, 0.85, 0.92, 1.0, 1.08, 1.18, 1.20, 1.30, 1.45):
-            nw = int(round(tw * escala))
-            nh = int(round(th * escala))
-            if nw < 12 or nh < 8 or nh > roi.shape[0] or nw > roi.shape[1]:
-                continue
-            tpl_s = retry_tpl if escala == 1.0 else cv2.resize(
-                retry_tpl, (nw, nh),
-                interpolation=cv2.INTER_AREA if escala < 1.0 else cv2.INTER_LINEAR
+        if roi.size > 0:
+            hit = _buscar_plantilla_retry(
+                roi, tpl_gray, x1, y1,
+                (0.50, 0.58, 0.66, 0.75, 0.85, 0.92, 1.0, 1.08, 1.18, 1.30, 1.45, 1.65),
+                0.66,
             )
-            res = cv2.matchTemplate(roi, tpl_s, cv2.TM_CCOEFF_NORMED)
-            _, mx, _, loc = cv2.minMaxLoc(res)
-            if mx > mejor_mx:
-                mejor_mx = float(mx)
-                mejor_box = (loc[0], loc[1], nw, nh)
-        if mejor_box is not None and mejor_mx >= 0.68:
-            bx, by, bw, bh = mejor_box
-            return x1 + bx + bw // 2, y1 + by + bh // 2, mejor_mx
+            if hit is not None:
+                return hit
+            roi_edges = cv2.GaussianBlur(cv2.Canny(roi, 45, 130), (3, 3), 0)
+            tpl_edges = cv2.GaussianBlur(cv2.Canny(tpl_gray, 45, 130), (3, 3), 0)
+            hit = _buscar_plantilla_retry(
+                roi_edges, tpl_edges, x1, y1,
+                (0.55, 0.60, 0.66, 0.72, 0.78, 0.85, 0.92, 1.0, 1.08, 1.16, 1.25, 1.35, 1.45, 1.55, 1.65),
+                0.58,
+            )
+            if hit is not None:
+                return hit
 
-    y1, y2 = int(H * 0.58), int(H * 0.93)
-    x1, x2 = int(W * 0.24), int(W * 0.78)
+    if bgr.ndim != 3:
+        return None
+    y1, y2 = int(H * 0.48), int(H * 0.95)
+    x1, x2 = int(W * 0.15), int(W * 0.88)
     roi = bgr[y1:y2, x1:x2]
     if roi.size == 0:
         return None
 
     hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
-    mask = cv2.inRange(hsv, np.array([14, 70, 175]), np.array([34, 255, 255]))
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 3))
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    mask = cv2.inRange(hsv, np.array([12, 55, 130]), np.array([36, 255, 255]))
+    closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (7, 5)))
+    botones = _extraer_candidatos_retry(closed, W, H)
+    if not botones:
+        dilated = cv2.dilate(closed, cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3)), iterations=1)
+        botones = _extraer_candidatos_retry(dilated, W, H)
+    if not botones:
+        return None
 
-    contornos, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    botones = []
-    for cnt in contornos:
-        bx, by, bw, bh = cv2.boundingRect(cnt)
-        if bw < W * 0.065 or bw > W * 0.16:
-            continue
-        if bh < H * 0.022 or bh > H * 0.075:
-            continue
-        aspecto = bw / float(max(1, bh))
-        if 2.2 <= aspecto <= 6.2:
-            botones.append((bx, by, bw, bh))
+    # Agrupar botones por fila para que elementos dorados superiores no rompan la fila inferior.
+    botones.sort(key=lambda b: b[1] + b[3] // 2)
+    row_tol = max(14, int(H * 0.045))
+    rows = []
+    for box in botones:
+        cy = box[1] + box[3] // 2
+        if not rows or abs(cy - (rows[-1][0][1] + rows[-1][0][3] // 2)) > row_tol:
+            rows.append([box])
+        else:
+            rows[-1].append(box)
 
-    if len(botones) >= 2:
-        botones.sort(key=lambda b: b[0])
-        ys = [b[1] + b[3] // 2 for b in botones]
-        if max(ys) - min(ys) <= int(H * 0.03):
-            rx, ry, rw, rh = botones[-1]
-            cx = x1 + rx + rw // 2
-            if cx >= W * 0.54:
-                cy = y1 + ry + rh // 2
-                conf = min(0.99, 0.82 + 0.05 * len(botones))
-                return cx, cy, conf
-    elif len(botones) == 1:
-        bx, by, bw, bh = botones[0]
-        cx, cy = x1 + bx + bw // 2, y1 + by + bh // 2
-        # Cuando la UI oculta el botón secundario, acepta solo el candidato derecho.
-        if cx >= W * 0.58 and H * 0.63 <= cy <= H * 0.90:
-            return cx, cy, 0.76
+    for row in reversed(rows):
+        if len(row) >= 2:
+            row.sort(key=lambda b: b[0])
+            rx, ry, rw, rh = row[-1]
+            cx, cy = x1 + rx + rw // 2, y1 + ry + rh // 2
+            if cx >= W * 0.45:
+                return cx, cy, min(0.99, 0.80 + 0.05 * len(row))
+
+    single = [
+        b for b in botones
+        if W * 0.45 <= x1 + b[0] + b[2] // 2 <= W * 0.85
+        and H * 0.55 <= y1 + b[1] + b[3] // 2 <= H * 0.93
+    ]
+    if single:
+        bx, by, bw, bh = max(single, key=lambda b: (b[1] + b[3] // 2, b[0] + b[2] // 2))
+        return x1 + bx + bw // 2, y1 + by + bh // 2, 0.74
     return None
 
 
